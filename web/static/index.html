@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html class="light" lang="ko">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>PulmoAI - 호흡기 질환 분류 시스템</title>
+    <!-- Tailwind CSS & Fonts -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Design System (Medical Precision - from DESIGN.md/improved_4) -->
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container-highest": "#dfe3e3",
+                        "on-tertiary-fixed-variant": "#00504a",
+                        "secondary-fixed": "#92f1fe",
+                        "outline-variant": "#c0c8cc",
+                        "on-secondary-fixed-variant": "#004f56",
+                        "surface-container-low": "#f0f4f4",
+                        "surface-container": "#ebefef",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-dim": "#d7dbdb",
+                        "error-container": "#ffdad6",
+                        "inverse-surface": "#2c3132",
+                        "error": "#ba1a1a",
+                        "tertiary-fixed-dim": "#71d7cd",
+                        "outline": "#71787c",
+                        "on-tertiary-container": "#47b1a7",
+                        "primary-fixed-dim": "#9ecee1",
+                        "primary-fixed": "#baeafe",
+                        "on-surface": "#181c1d",
+                        "inverse-on-surface": "#edf1f1",
+                        "surface-variant": "#dfe3e3",
+                        "secondary": "#006972",
+                        "inverse-primary": "#9ecee1",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed": "#8ef4e9",
+                        "on-secondary-container": "#006d77",
+                        "on-secondary-fixed": "#001f23",
+                        "on-primary-fixed-variant": "#194d5d",
+                        "on-primary-container": "#79a8ba",
+                        "on-primary-fixed": "#001f28",
+                        "background": "#f6fafa",
+                        "on-tertiary-fixed": "#00201d",
+                        "surface-tint": "#356476",
+                        "on-error-container": "#93000a",
+                        "primary": "#002631",
+                        "primary-container": "#003d4d",
+                        "on-primary": "#ffffff",
+                        "surface": "#f6fafa",
+                        "secondary-container": "#8feefc",
+                        "on-surface-variant": "#41484b",
+                        "secondary-fixed-dim": "#75d5e2",
+                        "on-error": "#ffffff",
+                        "on-background": "#181c1d",
+                        "tertiary-container": "#003f3a",
+                        "tertiary": "#002724",
+                        "on-tertiary": "#ffffff",
+                        "surface-container-high": "#e5e9e9",
+                        "surface-bright": "#f6fafa"
+                    },
+                    fontFamily: {
+                        "headline": ["Manrope", "sans-serif"],
+                        "body": ["Manrope", "sans-serif"],
+                        "label": ["Manrope", "sans-serif"],
+                        "mono": ["JetBrains Mono", "monospace"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+    <style>
+        body { font-family: 'Manrope', sans-serif; background-color: #f6fafa; color: #181c1d; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0, 105, 114, 0.2); border-radius: 10px; }
+        
+        .glass-panel { backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); background: rgba(255, 255, 255, 0.7); }
+        .ambient-shadow { box-shadow: 0 20px 48px rgba(0, 40, 50, 0.08); }
+        .gradient-text { background: linear-gradient(135deg, #002631 0%, #006972 100%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* View transitions */
+        .page-view { display: none; padding-bottom: 5rem; opacity: 0; transform: translateY(10px); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .page-view.active { display: flex; flex-direction: column; opacity: 1; transform: translateY(0); }
+
+        /* Loader */
+        .dot-loader span {
+            width: 8px; height: 8px; background-color: #006972; border-radius: 50%; display: inline-block;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .dot-loader span:nth-child(1) { animation-delay: -0.32s; }
+        .dot-loader span:nth-child(2) { animation-delay: -0.16s; }
+        
+        /* Progress Bar */
+        .progress-bar-container { height: 8px; width: 100%; background: rgba(0, 105, 114, 0.08); border-radius: 999px; overflow: hidden; position: relative; }
+        .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #006972, #92f1fe, #006972); background-size: 200% 100%; border-radius: 999px; transition: width 0.6s cubic-bezier(0.1, 0.5, 0.5, 1); position: relative; animation: flow 3s linear infinite; }
+        @keyframes flow { 0% { background-position: 100% 0%; } 100% { background-position: -100% 0%; } }
+
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1.0); } }
+        
+        /* Toast */
+        .toast { position: fixed; bottom: 32px; right: 32px; background: #ffffff; border: 1px solid #dfe3e3; box-shadow: 0 16px 40px rgba(0,0,0,0.1); padding: 16px 20px; border-radius: 16px; z-index: 9999; display: flex; align-items: center; gap: 12px; font-size: 0.9rem; font-weight: 600; opacity: 0; transform: translateX(40px); transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none; }
+        .toast.show { opacity: 1; transform: translateX(0); pointer-events: auto; }
+        .toast.error { border-left: 5px solid #ff4d4d; color: #cc0000; }
+        .toast.success { border-left: 5px solid #00c853; color: #007e33; }
+
+        /* Custom Hover Effects */
+        .hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(0, 38, 49, 0.12); }
+        .active-ring { outline: 2px solid #006972; outline-offset: 2px; }
+    </style>
+</head>
+<body class="overflow-hidden">
+
+<!-- ── Background Decoration (Sanctuary Vibe) ──────────────────── -->
+<div class="fixed top-0 right-0 w-[40vw] h-[40vw] bg-surface-tint opacity-[0.03] rounded-full blur-[120px] -z-10 pointer-events-none"></div>
+<div class="fixed bottom-0 left-0 w-[40vw] h-[40vw] bg-secondary opacity-[0.03] rounded-full blur-[120px] -z-10 pointer-events-none"></div>
+
+<!-- ── SideNavBar ────────────────────────────────────────────────── -->
+<aside class="fixed left-0 top-0 h-full flex flex-col p-4 z-40 bg-surface-lowest/40 backdrop-blur-3xl h-screen w-64 border-r border-outline-variant/30 shadow-[4px_0_24px_rgba(0,38,49,0.02)] hidden md:flex">
+    <div class="text-[1.3rem] font-extrabold text-primary mb-8 font-headline tracking-tighter flex items-center gap-2 pl-2">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-white">
+            <span class="material-symbols-outlined" style="font-size: 18px;">pulmonology</span>
+        </div>
+        PulmoAI
+    </div>
+    
+    <div class="flex-1 space-y-2">
+        <button onclick="switchTab('diagnostics')" id="nav-diagnostics" class="nav-btn group flex items-center gap-3 w-full px-4 py-3 bg-primary/5 text-primary rounded-xl font-headline text-sm font-bold tracking-tight transition-transform duration-150">
+            <span class="material-symbols-outlined text-primary group-hover:scale-110 transition-transform" data-icon="clinical_notes" style="font-variation-settings: 'FILL' 1;">clinical_notes</span>
+            <span>Diagnostics</span>
+        </button>
+        <button onclick="switchTab('config')" id="nav-config" class="nav-btn group flex items-center gap-3 w-full px-4 py-3 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-xl transition-all duration-200 font-headline text-sm font-semibold tracking-tight">
+            <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors" data-icon="settings_input_component">settings_input_component</span>
+            <span>Model Config</span>
+        </button>
+        <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn group flex items-center gap-3 w-full px-4 py-3 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-xl transition-all duration-200 font-headline text-sm font-semibold tracking-tight">
+            <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors" data-icon="analytics">analytics</span>
+            <span>Analytics</span>
+        </button>
+    </div>
+
+    <!-- Active Model Status (Bottom) -->
+    <div class="mt-auto space-y-4 pt-4 border-t border-outline-variant/20">
+        <div class="px-4 py-3 bg-surface-container-lowest rounded-xl border border-outline-variant/30 ambient-shadow cursor-pointer hover:border-primary/30 transition-colors" onclick="switchTab('config')">
+            <p class="text-[10px] font-bold text-outline uppercase tracking-[0.1em] mb-1.5 flex justify-between">
+                Active Engine
+                <span class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_rgba(0,105,114,0.6)] animate-pulse" id="status-dot"></span>
+            </p>
+            <div class="font-bold text-sm text-primary truncate" id="active-model-name">Loading...</div>
+        </div>
+        
+        <button class="flex items-center gap-3 w-full px-4 py-2 text-on-surface-variant hover:text-primary transition-colors text-xs font-semibold">
+            <span class="material-symbols-outlined text-[18px]" data-icon="help_outline">help_outline</span>
+            <span>Documentation</span>
+        </button>
+    </div>
+</aside>
+
+<!-- ── Main Content Wrapper ──────────────────────────────────────── -->
+<main class="md:ml-64 flex flex-col h-screen relative">
+    
+    <!-- TopNavBar -->
+    <header class="flex justify-between items-center w-full px-6 py-4 h-[72px] bg-surface/80 backdrop-blur-xl border-b border-outline-variant/20 z-30">
+        <div class="flex items-center gap-4">
+            <span class="md:hidden material-symbols-outlined text-primary" onclick="alert('Menu')">menu</span>
+            <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-surface-container-highest/50 rounded-full text-xs font-bold text-on-surface-variant">
+                <span class="material-symbols-outlined text-[16px]">verified_user</span>
+                Medical Precision Mode
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-4">
+            <div id="loading-indicator" class="hidden items-center gap-2 px-4 py-1.5 bg-primary/10 rounded-full text-xs font-bold text-primary">
+                <span class="material-symbols-outlined animate-spin text-[16px]">sync</span> Processing
+            </div>
+            
+            <div class="flex items-center gap-2 px-3 py-1.5 bg-surface-container-lowest border border-outline-variant/30 rounded-full text-sm font-bold shadow-sm">
+                <div class="w-6 h-6 rounded-full overflow-hidden bg-primary-container flex items-center justify-center text-[10px] text-white">
+                    <span class="material-symbols-outlined text-[14px]">psychology</span>
+                </div>
+                <span class="pr-1 text-primary">Clinician</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Scrollable Canvas -->
+    <div class="flex-1 overflow-y-auto custom-scrollbar bg-transparent pb-32" id="scroll-container">
+        
+        <!-- ========================================== -->
+        <!-- VIEW: DIAGNOSTICS (Chat Canvas)            -->
+        <!-- ========================================== -->
+        <div id="page-diagnostics" class="page-view active px-6 py-8 max-w-4xl mx-auto w-full">
+            
+            <!-- Welcome State (Visible when no chat) -->
+            <div id="chat-welcome" class="flex flex-col items-center justify-center py-12 text-center opacity-80">
+                <div class="w-16 h-16 bg-surface-container-low rounded-2xl flex items-center justify-center text-primary-container mb-6 shadow-sm">
+                    <span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">forum</span>
+                </div>
+                <h2 class="text-3xl font-extrabold text-primary mb-3">Diagnostic Canvas</h2>
+                <p class="text-on-surface-variant font-medium max-w-md">
+                    의심가는 호흡기 증상을 하단 입력창에 기술하세요.<br>AI가 분석 후 대표 질환 및 위험도를 렌더링합니다.
+                </p>
+                
+                <div class="mt-12 w-full grid grid-cols-1 md:grid-cols-2 gap-3 text-left">
+                    <span class="text-[10px] font-bold text-outline uppercase tracking-[0.1em] col-span-full mb-1">Quick Clinical Scenarios</span>
+                    <button class="p-4 bg-surface-container-lowest border border-outline-variant/20 rounded-xl hover:border-primary/40 hover:bg-surface-bright transition-all text-sm font-medium ambient-shadow text-on-surface" onclick="fillInput('3일 전부터 가벼운 기침과 맑은 콧물이 나오고 열은 37.5도 정도입니다. 목이 조금 따끔거립니다.')">
+                        <span class="text-lg mb-2 block">🤧 Mild URI (감기)</span>
+                        가벼운 기침, 맑은 콧물, 미열 (37.5°C)
+                    </button>
+                    <button class="p-4 bg-surface-container-lowest border border-outline-variant/20 rounded-xl hover:border-primary/40 hover:bg-surface-bright transition-all text-sm font-medium ambient-shadow text-on-surface" onclick="fillInput('어제 밤부터 39도 고열이 나고 온몸의 근육이 끊어질 듯 아픕니다. 심한 오한과 두통이 동반됩니다.')">
+                        <span class="text-lg mb-2 block">🤒 Influenza (독감)</span>
+                        고열 (39°C), 심한 근육통, 오한, 두통
+                    </button>
+                    <button class="p-4 bg-surface-container-lowest border border-outline-variant/20 rounded-xl hover:border-primary/40 hover:bg-surface-bright transition-all text-sm font-medium ambient-shadow text-on-surface" onclick="fillInput('봄철만 되면 발작적인 재채기가 나오고, 코와 눈이 심하게 가렵습니다. 맑은 콧물도 계속 흐릅니다.')">
+                        <span class="text-lg mb-2 block">💨 Allergic Rhinitis (알레르기 비염)</span>
+                        발작적 재채기, 소양증(눈/코 가려움), 수양성 비루
+                    </button>
+                    <button class="p-4 bg-surface-container-lowest border border-outline-variant/20 rounded-xl hover:border-primary/40 hover:bg-surface-bright transition-all text-sm font-medium ambient-shadow text-on-surface" onclick="fillInput('누런 화농성 콧물이 나오고 고개를 숙였을 때 앞이마와 광대뼈 쪽에 심한 압박감과 통증이 느껴집니다.')">
+                        <span class="text-lg mb-2 block">😮‍💨 Sinusitis (축농증)</span>
+                        화농성 비루, 안면부 압박통, 후비루
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Container -->
+            <div id="chat-container" class="space-y-10 hidden">
+                <!-- Messages will be injected here -->
+            </div>
+            
+            <div id="chat-anchor"></div>
+        </div>
+
+
+        <!-- ========================================== -->
+        <!-- VIEW: MODEL CONFIG                         -->
+        <!-- ========================================== -->
+        <div id="page-config" class="page-view px-6 py-8 max-w-6xl mx-auto w-full">
+            <header class="mb-8">
+                <h1 class="text-3xl font-extrabold text-primary tracking-tight font-headline">Engine Configuration</h1>
+                <p class="text-on-surface-variant font-medium mt-1">Select diagnostic model and token optimization parameters.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                <!-- Models Available -->
+                <div class="col-span-1 md:col-span-7 space-y-4">
+                    <h2 class="text-sm font-extrabold text-outline uppercase tracking-[0.1em] mb-4 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">dns</span> Available Local Models
+                    </h2>
+                    
+                    <div id="model-cards" class="space-y-4">
+                        <!-- Loaded dynamically via JS -->
+                    </div>
+                </div>
+
+                <!-- Token & Inference Params -->
+                <div class="col-span-1 md:col-span-5 space-y-6">
+                    <div class="bg-surface-container-lowest border border-outline-variant/20 rounded-2xl p-6 ambient-shadow">
+                        <h2 class="text-sm font-extrabold text-outline uppercase tracking-[0.1em] mb-6 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px]">tune</span> Token Optimization
+                        </h2>
+                        
+                        <div class="space-y-4">
+                            <label class="flex items-start gap-4 p-4 rounded-xl border-2 border-transparent hover:bg-surface-container-low transition-colors cursor-pointer group" onclick="setOpt('0')" id="opt-card-0">
+                                <input type="radio" name="opt_level" value="0" class="mt-1 text-primary focus:ring-primary w-4 h-4" checked>
+                                <div>
+                                    <div class="font-bold text-primary mb-1">Level 0: Original</div>
+                                    <div class="text-xs text-on-surface-variant leading-relaxed">원본 프롬프트를 유지합니다. 최상의 정확도를 우선시합니다.</div>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start gap-4 p-4 rounded-xl border-2 border-transparent hover:bg-surface-container-low transition-colors cursor-pointer group" onclick="setOpt('1')" id="opt-card-1">
+                                <input type="radio" name="opt_level" value="1" class="mt-1 text-primary focus:ring-primary w-4 h-4">
+                                <div>
+                                    <div class="font-bold text-primary mb-1 flex items-center gap-2">Level 1: Moderate <span class="px-2 py-0.5 bg-secondary/10 text-secondary text-[10px] rounded uppercase">Balanced</span></div>
+                                    <div class="text-xs text-on-surface-variant leading-relaxed">불필요한 조사/필러 단어를 제거하여 약 30%의 토큰을 절약합니다.</div>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start gap-4 p-4 rounded-xl border-2 border-transparent hover:bg-surface-container-low transition-colors cursor-pointer group" onclick="setOpt('2')" id="opt-card-2">
+                                <input type="radio" name="opt_level" value="2" class="mt-1 text-primary focus:ring-primary w-4 h-4">
+                                <div>
+                                    <div class="font-bold text-primary mb-1 flex items-center gap-2">Level 2: Aggressive <span class="px-2 py-0.5 bg-error/10 text-error text-[10px] rounded uppercase">Max Speed</span></div>
+                                    <div class="text-xs text-on-surface-variant leading-relaxed">핵심 키워드만 압축하여 전송합니다. 50% 자원 절약.</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW: ANALYTICS                            -->
+        <!-- ========================================== -->
+        <div id="page-analytics" class="page-view px-6 py-8 max-w-6xl mx-auto w-full">
+            <header class="mb-8 flex justify-between items-end">
+                <div>
+                    <h1 class="text-3xl font-extrabold text-primary tracking-tight font-headline">Analytics & Validation</h1>
+                    <p class="text-on-surface-variant font-medium mt-1">Token efficiency and batch classification testing.</p>
+                </div>
+                <div class="flex gap-3">
+                    <button class="px-5 py-2.5 bg-surface-container-lowest border border-outline-variant/30 text-primary font-bold rounded-xl hover:bg-surface-bright transition-all shadow-sm text-sm" onclick="runTokenAnalysis()">
+                        <span class="material-symbols-outlined text-[18px]">query_stats</span> Analyze Prompt
+                    </button>
+                    <button class="px-5 py-2.5 bg-primary text-white font-bold rounded-xl hover:bg-primary-container transition-all shadow-lg text-sm" onclick="runBatchTest()">
+                        <span class="material-symbols-outlined text-[18px]">science</span> Run Core Batch Test
+                    </button>
+                </div>
+            </header>
+
+            <!-- Test Output Area -->
+            <div id="analytics-content">
+                <div class="flex flex-col items-center justify-center py-20 text-center bg-surface-container-lowest rounded-2xl border border-outline-variant/20 border-dashed">
+                    <span class="material-symbols-outlined text-4xl text-outline mb-4">analytics</span>
+                    <p class="text-on-surface-variant font-semibold">"Analyze Prompt" 또는 "Run Core Batch Test"를 실행하세요.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ── Floating Input Area (Chat) ────────────────────────────────── -->
+    <!-- Only visible when Diagnostics is active -->
+    <div class="absolute bottom-0 left-0 right-0 p-6 pointer-events-none transition-transform duration-300" id="chat-input-area">
+        <div class="max-w-4xl mx-auto glass-panel bg-white/70 border border-white/50 shadow-[0_-8px_40px_rgba(0,38,49,0.06)] rounded-3xl pointer-events-auto overflow-hidden">
+            <div class="flex items-center gap-2 p-3">
+                <div class="flex-1 bg-surface/50 rounded-2xl border border-outline-variant/20 px-4 py-1 focus-within:border-primary/40 focus-within:bg-white transition-all">
+                    <textarea id="symptom-input" class="w-full bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline font-medium resize-none min-h-[44px] max-h-[120px] custom-scrollbar py-3" placeholder="환자의 핵심 호흡기 증상을 입력하세요..." rows="1" oninput="this.style.height = ''; this.style.height = this.scrollHeight + 'px'; updateCharCount();" onkeydown="if(event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); doClassify(); }"></textarea>
+                </div>
+                <div class="flex flex-col items-center gap-1 pr-2">
+                    <span class="text-[10px] font-bold text-outline" id="char-count">0자</span>
+                    <button class="w-10 h-10 flex items-center justify-center rounded-full bg-primary text-white hover:bg-primary-container active:scale-95 transition-transform shadow-md disabled:bg-surface-dim disabled:text-outline disabled:shadow-none" id="btn-send" onclick="doClassify()">
+                        <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">arrow_upward</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ── Toast Notification ────────────────────────────────────────── -->
+<div id="toast" class="toast">
+    <span class="material-symbols-outlined" id="toast-icon">info</span>
+    <span id="toast-text">Message</span>
+</div>
+
+<!-- ========================================================================= -->
+<!-- JAVASCRIPT LOGIC -->
+<!-- ========================================================================= -->
+<script>
+    // --- State ---
+    let models = [];
+    const state = {
+        model: '',
+        optLevel: 0,
+        isLoaded: false
+    };
+    
+    // 글로벌 대화 상태
+    let chatHistory = [];
+
+    // --- Tab Navigation ---
+    function switchTab(tab) {
+        document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
+        document.getElementById(`page-${tab}`).classList.add('active');
+        
+        document.querySelectorAll('.nav-btn').forEach(el => {
+            el.classList.remove('bg-primary/5', 'text-primary');
+            el.classList.add('text-on-surface-variant');
+            
+            let icon = el.querySelector('.material-symbols-outlined');
+            if(icon) {
+                icon.style.fontVariationSettings = "'FILL' 0";
+                icon.classList.remove('text-primary');
+                icon.classList.add('text-outline');
+            }
+        });
+        
+        let activeNav = document.getElementById(`nav-${tab}`);
+        if(activeNav) {
+            activeNav.classList.remove('text-on-surface-variant');
+            activeNav.classList.add('bg-primary/5', 'text-primary');
+            let icon = activeNav.querySelector('.material-symbols-outlined');
+            if(icon) {
+                icon.style.fontVariationSettings = "'FILL' 1";
+                icon.classList.remove('text-outline');
+                icon.classList.add('text-primary');
+            }
+        }
+
+        // Floating input visibility
+        const floatInput = document.getElementById('chat-input-area');
+        if(floatInput) {
+            floatInput.style.transform = tab === 'diagnostics' ? 'translateY(0)' : 'translateY(150%)';
+        }
+    }
+
+    // --- Initialization & API ---
+    async function init() {
+        setOpt('0');
+        await fetchModels();
+        // Setup polling if any model is loading
+        setInterval(checkLoadingStatus, 3000);
+    }
+
+    async function fetchModels() {
+        try {
+            const res = await fetch('/api/models');
+            models = await res.json();
+            renderModelCards();
+            updateActiveStatus();
+        } catch(e) {
+            showToast('서버 연결 실패', 'error');
+        }
+    }
+
+    function renderModelCards() {
+        const container = document.getElementById('model-cards');
+        if(!container) return;
+        container.innerHTML = '';
+        
+        models.forEach(m => {
+            const isActive = state.model === m.key;
+            
+            // Derive status UI
+            let statusHTML = '';
+            let btnHTML = '';
+            let borderStyle = 'border-outline-variant/30';
+            let bgStyle = 'bg-surface-container-lowest';
+            let badgeExtra = '';
+            
+            // "Pure Base" vs "Medical QLoRA" visual distinction
+            if (m.key.includes('base')) {
+                badgeExtra = `<span class="ml-2 px-1.5 py-0.5 bg-outline-variant/20 text-outline text-[8px] font-bold rounded uppercase flex items-center gap-1"><span class="material-symbols-outlined text-[10px]">lock</span> Pure Vanilla</span>`;
+            } else if (m.key.includes('finetuned')) {
+                badgeExtra = `<span class="ml-2 px-1.5 py-0.5 bg-primary/10 text-primary text-[8px] font-bold rounded uppercase flex items-center gap-1"><span class="material-symbols-outlined text-[10px]">bolt</span> QLoRA Optimized</span>`;
+            }
+
+            if (m.loaded) {
+                statusHTML = `<span class="px-2 py-1 bg-secondary/10 text-secondary rounded-full uppercase text-[10px] font-extrabold flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span> Active in VRAM</span>`;
+                btnHTML = `<button class="px-5 py-2.5 bg-primary text-white font-bold text-xs rounded-xl transition-all hover:bg-primary-container active:scale-95 shadow-lg shadow-primary/10" onclick="selectModel('${m.key}')">Set as Active Engine</button>`;
+                if (isActive) {
+                    borderStyle = 'border-primary shadow-[0_0_0_1px_rgba(0,105,114,1)]';
+                    bgStyle = 'bg-white';
+                }
+            } else if (m.available) {
+                statusHTML = `<span class="px-2 py-1 bg-surface-container-highest text-on-surface-variant rounded-full uppercase text-[10px] font-bold">Local Disk</span>`;
+                btnHTML = `<button class="px-5 py-2.5 bg-surface-container-high hover:bg-surface-dim text-primary font-bold text-xs rounded-xl transition-all" onclick="loadModel('${m.key}')">Load Model</button>`;
+            } else {
+                statusHTML = `<span class="px-2 py-1 bg-error/10 text-error rounded-full uppercase text-[10px] font-bold">Weights Missing</span>`;
+                btnHTML = `<button class="px-5 py-2.5 bg-surface-container text-outline font-bold text-xs rounded-xl cursor-not-allowed opacity-50" disabled>Unavailable</button>`;
+            }
+
+            container.innerHTML += `
+                <div class="p-6 rounded-3xl border ${borderStyle} ${bgStyle} transition-all duration-300 ambient-shadow group relative overflow-hidden hover-lift" id="card-${m.key}">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-surface-container-high to-surface flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-300 shadow-sm">
+                                <span class="material-symbols-outlined text-[24px]">${m.key.includes('med') ? 'clinical_notes' : (m.key.includes('finetuned') ? 'model_training' : 'psychology')}</span>
+                            </div>
+                            <div>
+                                <div class="flex items-center">
+                                    <h3 class="font-extrabold text-lg text-on-surface tracking-tight">${m.label}</h3>
+                                    ${badgeExtra}
+                                </div>
+                                <p class="text-[11px] text-outline font-semibold tracking-wide uppercase mt-0.5">Parameters: 4 Billion (Quantized)</p>
+                            </div>
+                        </div>
+                        ${statusHTML}
+                    </div>
+                    
+                    <div class="text-xs text-on-surface-variant mb-6 ml-16 font-medium leading-relaxed opacity-80">
+                        ${m.key.includes('base') ? '별도의 훈련 없이 구글의 지능 그대로를 사용하는 정밀 대조군 모델입니다.' : 
+                          (m.key.includes('finetuned') ? '호흡기 전문 DB로 QLoRA 학습을 마친 특화 엔진입니다. 높은 분류 정확도를 보장합니다.' : 
+                          '의료 논문으로 사전 학습된 대형 모델입니다. 범용 의료 지식을 기반으로 응답합니다.')}
+                    </div>
+                    
+                    <div class="flex justify-end pt-2 border-t border-outline-variant/10">
+                        ${btnHTML}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // --- Actions ---
+    function setOpt(level) {
+        state.optLevel = parseInt(level);
+        document.querySelectorAll('input[name="opt_level"]').forEach(el => el.checked = (el.value === level));
+        
+        [0, 1, 2].forEach(l => {
+            const card = document.getElementById(`opt-card-${l}`);
+            if(l === state.optLevel) {
+                card.classList.add('border-primary/50', 'bg-primary/5');
+            } else {
+                card.classList.remove('border-primary/50', 'bg-primary/5');
+            }
+        });
+    }
+
+    async function selectModel(key) {
+        state.model = key;
+        const m = models.find(x => x.key === key);
+        state.isLoaded = !!m?.loaded;
+        renderModelCards();
+        updateActiveStatus();
+        showToast(`${m.label} 엔진이 선택되었습니다.`, 'success');
+    }
+
+    async function loadModel(key) {
+        try {
+            showToast('모델을 VRAM/RAM으로 적재 중입니다. (30~60초 소요)', 'info');
+            const btn = document.querySelector(`#card-${key} button`);
+            if(btn) {
+                btn.innerHTML = `<span class="material-symbols-outlined animate-spin text-[14px]">sync</span> Loading`;
+                btn.disabled = true;
+            }
+
+            await fetch('/api/load', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model: key }),
+            });
+            // Polling will handle the rest
+        } catch(e) {
+            showToast('로드 요청 실패', 'error');
+        }
+    }
+
+    async function checkLoadingStatus() {
+        const res = await fetch('/api/models');
+        const newModels = await res.json();
+        
+        let changed = false;
+        newModels.forEach(nm => {
+            const oldM = models.find(m => m.key === nm.key);
+            
+            // 로딩 성공 시
+            if (oldM && !oldM.loaded && nm.loaded) {
+                showToast(`${nm.label} 모델 적재가 완료되었습니다.`, 'success');
+                if(!state.model) selectModel(nm.key);
+                changed = true;
+            } 
+            // 로딩 실패 시
+            else if (oldM && nm.failed && !oldM.failed) {
+                showToast(`${nm.label} 로드에 실패했습니다. (Server 로그 확인)`, 'error');
+                
+                // 버튼 상태 복구
+                const btn = document.querySelector(`#card-${nm.key} button`);
+                if(btn) {
+                    btn.innerHTML = `Load to RAM`;
+                    btn.disabled = false;
+                }
+                changed = true;
+            }
+        });
+        
+        models = newModels;
+        if(changed) {
+            renderModelCards();
+            updateActiveStatus();
+        }
+    }
+
+    function updateActiveStatus() {
+        const nameEl = document.getElementById('active-model-name');
+        const dotEl = document.getElementById('status-dot');
+        
+        if(state.model && state.isLoaded) {
+            const m = models.find(x => x.key === state.model);
+            nameEl.textContent = m ? m.label : 'Unknown';
+            dotEl.className = 'w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_rgba(0,105,114,0.6)] animate-pulse';
+        } else {
+            nameEl.textContent = 'None Loaded';
+            dotEl.className = 'w-2 h-2 rounded-full bg-outline-variant';
+        }
+    }
+
+    // --- Diagnostic Chat ---
+    function fillInput(text) {
+        const input = document.getElementById('symptom-input');
+        input.value = text;
+        input.style.height = ''; 
+        input.style.height = input.scrollHeight + 'px';
+        updateCharCount();
+        input.focus();
+    }
+
+    function updateCharCount() {
+        const len = document.getElementById('symptom-input').value.length;
+        document.getElementById('char-count').textContent = len + '자';
+    }
+
+    function startProgress(id, duration = 3000) {
+        const progressBar = document.getElementById(`${id}-bar`);
+        const progressPct = document.getElementById(`${id}-pct`);
+        const progressStatus = document.getElementById(`${id}-status`);
+        let currentProgress = 0;
+        const interval = setInterval(() => {
+            if (currentProgress < 95) {
+                const step = currentProgress < 60 ? 2 : (currentProgress < 85 ? 0.8 : 0.2);
+                currentProgress += step;
+                progressBar.style.width = currentProgress + '%';
+                progressPct.textContent = Math.round(currentProgress) + '%';
+                if (currentProgress > 40 && currentProgress < 45) progressStatus.textContent = "Extracting Pathological Patterns...";
+                if (currentProgress > 75 && currentProgress < 80) progressStatus.textContent = "Finalizing Differential Diagnosis...";
+            }
+        }, duration / 50);
+        return { interval, progressBar, progressPct, progressStatus };
+    }
+
+    async function doClassify() {
+        const inputEl = document.getElementById('symptom-input');
+        const text = inputEl.value.trim();
+        if(!text) return;
+        
+        if(!state.model || !state.isLoaded) {
+            showToast('활성 모델이 없습니다. Model Config에서 엔진을 선택/로드 하세요.', 'error');
+            switchTab('config');
+            return;
+        }
+
+        // Add user msg
+        document.getElementById('chat-welcome').style.display = 'none';
+        const chatBox = document.getElementById('chat-container');
+        chatBox.style.display = 'block';
+        
+        const userHtml = `
+            <div class="flex justify-end items-start gap-4">
+                <div class="max-w-[80%] bg-primary-container text-white rounded-2xl rounded-tr-none px-6 py-4 shadow-sm border border-primary">
+                    <p class="text-[0.95rem] leading-relaxed font-medium">${text}</p>
+                    <div class="mt-3 text-[9px] opacity-60 font-bold uppercase tracking-widest text-right">User Input</div>
+                </div>
+            </div>
+        `;
+        chatBox.insertAdjacentHTML('beforeend', userHtml);
+        
+        // Add Loading AI
+        const id = 'ai-' + Date.now();
+        const loadHtml = `
+            <div class="flex justify-start items-start gap-4 group" id="${id}">
+                <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shrink-0 shadow-inner">
+                    <span class="material-symbols-outlined text-[20px]" data-icon="smart_toy">smart_toy</span>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant/20 rounded-2xl rounded-tl-none px-6 py-5 ambient-shadow w-full max-w-[400px]">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-secondary text-[18px] animate-pulse">neurology</span>
+                            <span class="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest">Medical Analysis Engine Running</span>
+                        </div>
+                        <span class="text-[10px] font-mono font-bold text-secondary" id="${id}-eta">ETA ~3.5s</span>
+                    </div>
+                    
+                    <div class="progress-bar-container mb-2">
+                        <div class="progress-bar-fill" id="${id}-bar"></div>
+                    </div>
+                    
+                    <div class="flex justify-between items-center">
+                        <span class="text-[9px] text-outline font-bold uppercase tracking-tighter" id="${id}-status">Processing Clinical Data...</span>
+                        <span class="text-[9px] text-outline font-bold" id="${id}-pct">0%</span>
+                    </div>
+                </div>
+            </div>
+        `;
+        chatBox.insertAdjacentHTML('beforeend', loadHtml);
+        scrollToBottom();
+
+        const progress = startProgress(id);
+        
+        inputEl.value = '';
+        inputEl.style.height = '44px';
+        updateCharCount();
+        document.getElementById('btn-send').disabled = true;
+        document.getElementById('loading-indicator').classList.remove('hidden');
+        document.getElementById('loading-indicator').classList.add('flex');
+
+        // 대화 기록 적재
+        chatHistory.push({ role: 'user', content: text });
+        const recentHistory = chatHistory.slice(-5);
+        let combinedSymptoms = recentHistory.map(h => (h.role === 'user' ? '환자: ' : '의사: ') + h.content).join('\n');
+
+        try {
+            const res = await fetch('/api/classify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ symptoms: combinedSymptoms, model: state.model, opt_level: state.optLevel })
+            });
+            
+            let data;
+            try {
+                data = await res.json();
+            } catch (err) {
+                throw new Error('Server returned an unknown error (500). Please check server logs.');
+            }
+            
+            if(!res.ok || data.error) throw new Error(data.error || '분석 중 오류가 발생했습니다.');
+
+            // Success
+            clearInterval(progress.interval);
+            progress.progressBar.style.width = '100%';
+            progress.progressPct.textContent = '100%';
+            progress.progressStatus.textContent = 'Complete';
+            
+            setTimeout(() => {
+                const aiEl = document.getElementById(id);
+                if(aiEl) aiEl.remove();
+                renderAIResponse(chatBox, data);
+                scrollToBottom();
+                document.getElementById('btn-send').disabled = false;
+                document.getElementById('loading-indicator').classList.add('hidden');
+            }, 400);
+
+            // AI 대화내용 기록
+            chatHistory.push({ role: 'assistant', content: data.parsed._chat_text || '진단 분석 완료' });
+        } catch(e) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.innerHTML = `
+                    <div class="w-10 h-10 rounded-full bg-error-container flex items-center justify-center text-error shrink-0 shadow-inner">
+                        <span class="material-symbols-outlined text-[20px]" data-icon="error">error</span>
+                    </div>
+                    <div class="bg-error-container text-on-error-container border-l-[3px] border-error rounded-lg rounded-tl-none px-6 py-4 ambient-shadow flex flex-col justify-center">
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest opacity-80 mb-1">Inference Failure</span>
+                        <span class="text-xs font-bold">${e.message}</span>
+                    </div>
+                `;
+            } else {
+                showToast(e.message, 'error');
+            }
+        } finally {
+            document.getElementById('btn-send').disabled = false;
+            document.getElementById('loading-indicator').classList.add('hidden');
+            document.getElementById('loading-indicator').classList.remove('flex');
+            scrollToBottom();
+        }
+    }
+
+    function renderAIResponse(container, data) {
+        let parsed = data.parsed || {};
+        
+        // Sanitize disease name - remove JSON markers, quotes, and triple backticks
+        let disease = parsed['대표 질환'] || parsed['raw_response']?.slice(0,50) || '미상';
+        disease = disease.replace(/```json|```|\{|\}|\[|\]|"|'|대표 질환|:|json/g, '').trim();
+        
+        const cand = parsed['상위 후보'] || [];
+        const basis = parsed['근거 증상'] || [];
+        
+        // Determine risk color loosely based on keyword
+        let riskColor = 'primary';
+        let riskText = 'Standard';
+        let riskBar = '40%';
+        if(disease.includes('독감') || disease.includes('코로나')) { riskColor = 'error'; riskText = 'Elevated'; riskBar = '85%'; }
+        
+        let candHtml = cand.map(c => `
+            <div class="flex items-center gap-3 p-2.5 bg-background rounded-lg border border-outline-variant/10 shadow-sm">
+                <span class="material-symbols-outlined text-outline text-[16px]">chevron_right</span>
+                <p class="text-[0.85rem] font-bold text-on-surface">${c}</p>
+            </div>
+        `).join('');
+
+        let basisHtml = basis.map(b => `
+            <span class="inline-flex items-center gap-1.5 bg-surface-container-high border border-outline-variant/30 text-on-surface font-semibold text-[11px] px-3 py-1.5 rounded-full shadow-sm mb-1.5 mr-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                ${b}
+            </span>
+        `).join('');
+
+        const aiMessage = parsed._chat_text || '';
+        let aiMessageHtml = '';
+        if (aiMessage && aiMessage.length > 3) {
+            aiMessageHtml = `
+            <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl rounded-tl-none px-5 py-4 ambient-shadow mb-4">
+                <p class="text-[0.95rem] font-medium text-on-surface leading-normal whitespace-pre-wrap">${aiMessage}</p>
+            </div>
+            `;
+        }
+
+        const html = `
+            <div class="flex justify-start items-start gap-4 group">
+                <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shrink-0 shadow-inner">
+                    <span class="material-symbols-outlined text-[20px]" data-icon="smart_toy" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+                </div>
+                <div class="max-w-[85%] w-full space-y-4">
+                    
+                    ${aiMessageHtml}
+
+                    <!-- Main conclusion -->
+                    <div class="relative overflow-hidden bg-gradient-to-br from-surface-container-lowest to-surface px-6 py-6 border border-outline-variant/30 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] group">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-[40px] group-hover:bg-primary/10 transition-colors duration-500"></div>
+                        <div class="absolute bottom-0 left-0 w-24 h-24 bg-secondary/5 rounded-full blur-[30px]"></div>
+                        
+                        <div class="relative z-10">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="material-symbols-outlined text-primary text-[18px]">verified</span>
+                                <p class="text-[10px] font-extrabold text-primary uppercase tracking-[0.2em]">Primary Conclusion</p>
+                            </div>
+                            
+                            <div class="flex items-end justify-between">
+                                <h3 class="text-4xl font-extrabold tracking-tight text-on-surface bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary pb-1">${disease}</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bento Details -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        
+                        <!-- Col 1: Basis & Candidates stacked -->
+                        <div class="flex flex-col gap-4">
+                            <div class="bg-surface-container-low p-5 rounded-xl border border-outline-variant/20 hover:bg-surface-bright transition-colors flex-1">
+                                <div class="flex items-center gap-2 mb-4">
+                                    <span class="material-symbols-outlined text-outline text-[14px]">find_in_page</span>
+                                    <span class="text-[10px] font-extrabold text-outline tracking-[0.15em] uppercase">Clinical Basis</span>
+                                </div>
+                                <div class="flex flex-wrap pt-1">
+                                    ${basisHtml || '<span class="text-sm text-outline">정보 없음</span>'}
+                                </div>
+                            </div>
+                            
+                            <div class="bg-surface-container-low p-5 rounded-xl border border-outline-variant/20 hover:bg-surface-bright transition-colors">
+                                <div class="flex justify-between items-start mb-4">
+                                    <span class="text-[10px] font-extrabold text-outline tracking-[0.15em] uppercase">Candidates</span>
+                                </div>
+                                <div class="space-y-2">
+                                    ${candHtml || '<span class="text-sm text-outline">후보 정보 없음</span>'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-surface-container-low p-5 rounded-xl border border-outline-variant/20 hover:bg-surface-bright transition-colors flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <span class="text-[10px] font-extrabold text-outline tracking-[0.15em] uppercase">Metrics & Perf</span>
+                                    <span class="px-2 py-0.5 bg-${riskColor}/10 text-${riskColor} rounded uppercase text-[9px] font-bold">${riskText}</span>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="flex justify-between items-end">
+                                        <span class="text-2xl font-extrabold font-mono text-primary">${data.elapsed}s</span>
+                                        <span class="text-[10px] font-bold text-outline">LATENCY</span>
+                                    </div>
+                                    <div class="h-1 w-full bg-surface-container-highest rounded-full overflow-hidden">
+                                        <div class="h-full bg-${riskColor} rounded-full" style="width: ${riskBar}"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-4 pt-3 border-t border-outline-variant/20 grid grid-cols-2 gap-2">
+                                <div>
+                                    <div class="text-[9px] font-bold text-outline uppercase">Input T.</div>
+                                    <div class="font-mono text-sm font-bold text-on-surface">${data.input_tokens}</div>
+                                </div>
+                                <div>
+                                    <div class="text-[9px] font-bold text-outline uppercase">Output T.</div>
+                                    <div class="font-mono text-sm font-bold text-on-surface">${data.output_tokens}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Raw response toggle -->
+                    <details class="text-[10px] text-outline cursor-pointer bg-surface-container-low px-4 py-2 rounded-lg border border-outline-variant/10">
+                        <summary class="font-bold outline-none uppercase tracking-widest">Show Raw JSON</summary>
+                        <pre class="mt-2 text-[10px] text-on-surface-variant font-mono whitespace-pre-wrap">${data.raw}</pre>
+                    </details>
+                </div>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+    
+    function scrollToBottom() {
+        const c = document.getElementById('scroll-container');
+        c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' });
+    }
+
+    // --- Analytics / Batch Test ---
+    async function runTokenAnalysis() {
+        showToast('토큰 분석을 시작합니다.', 'info');
+        const sample = "어제부터 고열(39도)이 나고 온몸이 너무 아파요. 기침도 납니다.";
+        try {
+            const res = await fetch('/api/token-analysis', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ symptoms: sample })
+            });
+            const data = await res.json();
+            
+            let html = `
+                <div class="space-y-6">
+                    <div class="bg-surface-container-lowest rounded-3xl border border-outline-variant/20 p-8 ambient-shadow w-full text-left">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                                <span class="material-symbols-outlined">analytics</span>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-extrabold text-on-surface">프롬프트 토큰 압축률 분석</h3>
+                                <p class="text-xs text-outline font-medium">LLMLingua & BPE 최적화 아키텍처 검증</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                            <div class="space-y-4">
+                                <div class="text-[10px] font-extrabold text-outline uppercase tracking-widest pl-1">Inference Prompt Levels</div>
+                                <div class="space-y-3">
+                                    ${[0,1,2].map(l => {
+                                        const r = data[l];
+                                        const w = Math.max(10, Math.round((r.token_count / data[0].token_count)*100));
+                                        return `
+                                            <div class="group bg-surface-container-low p-4 rounded-2xl border ${l === state.optLevel ? 'border-primary/40 bg-primary/5' : 'border-transparent'} transition-all hover:border-outline-variant/40">
+                                                <div class="flex justify-between items-center mb-2">
+                                                    <span class="text-[11px] font-bold text-on-surface">Optimization Level ${l}</span>
+                                                    ${l > 0 ? `<span class="bg-secondary/10 text-secondary text-[10px] font-extrabold px-2 py-0.5 rounded-full">-${r.reduction_pct}%</span>` : ''}
+                                                </div>
+                                                <div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden mb-2">
+                                                    <div class="h-full bg-primary rounded-full transition-all duration-1000" style="width: ${w}%"></div>
+                                                </div>
+                                                <div class="flex justify-between items-end">
+                                                    <div class="font-mono text-xl font-extrabold text-primary">${r.token_count} <span class="text-[9px] font-sans text-outline tracking-wider uppercase ml-1">Tokens</span></div>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                            
+                            <div class="bg-surface-container-low/50 rounded-2xl p-6 border border-outline-variant/10 aspect-square lg:aspect-auto h-[300px]">
+                                <canvas id="tokenChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('analytics-content').innerHTML = html;
+            
+            // Render Token Chart
+            new Chart(document.getElementById('tokenChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Level 0', 'Level 1', 'Level 2'],
+                    datasets: [{
+                        label: 'Tokens',
+                        data: [data[0].token_count, data[1].token_count, data[2].token_count],
+                        backgroundColor: ['#006972', '#0097a7', '#92f1fe'],
+                        borderRadius: 12,
+                        maxBarThickness: 40
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { display: false } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+            
+        } catch(e) {
+            console.error(e);
+            showToast('분석 실패', 'error');
+        }
+    }
+
+    async function runBatchTest() {
+        if(!state.model || !state.isLoaded) {
+            showToast('테스트를 진행하려면 활성 모델이 연결되어야 합니다. Model Config를 확인하세요.', 'error');
+            switchTab('config');
+            return;
+        }
+        
+        showToast('6개 클래스 일괄 검증을 시작합니다. (최대 30초 소요)', 'info');
+        document.getElementById('analytics-content').innerHTML = `
+            <div class="flex flex-col items-center justify-center py-24 text-center bg-surface-container-lowest rounded-3xl border border-outline-variant/10 ambient-shadow">
+                <div class="relative w-24 h-24 mb-8">
+                    <div class="absolute inset-0 border-8 border-secondary/10 rounded-full"></div>
+                    <div class="absolute inset-0 border-8 border-secondary rounded-full border-t-transparent animate-spin"></div>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span class="text-lg font-mono font-extrabold text-secondary" id="batch-pct">0%</span>
+                    </div>
+                </div>
+                
+                <h2 class="text-xl font-extrabold text-on-surface mb-2">Core Pipeline Evaluation</h2>
+                <p class="text-xs text-outline font-medium mb-8">Running 6-class Respiratory Diagnosis Baseline Verification...</p>
+                
+                <div class="w-full max-w-md px-4">
+                    <div class="flex justify-between items-end mb-2">
+                        <span class="text-[10px] font-extrabold text-secondary uppercase tracking-widest" id="batch-status">Initializing Evaluation...</span>
+                        <span class="text-[10px] font-mono font-bold text-outline">ETA: ~22.0s</span>
+                    </div>
+                    <div class="progress-bar-container h-3">
+                        <div class="progress-bar-fill" id="batch-bar"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const bBar = document.getElementById('batch-bar');
+        const bPct = document.getElementById('batch-pct');
+        const bStatus = document.getElementById('batch-status');
+        let bProgress = 0;
+        const bInterval = setInterval(() => {
+            if (bProgress < 98) {
+                // Batch is slower, so smaller steps
+                const step = bProgress < 40 ? 0.8 : (bProgress < 80 ? 0.4 : 0.1);
+                bProgress += step;
+                bBar.style.width = bProgress + '%';
+                bPct.textContent = Math.round(bProgress) + '%';
+                
+                if (bProgress > 15 && bProgress < 20) bStatus.textContent = "Model Inference in Progress (1/6)...";
+                if (bProgress > 30 && bProgress < 35) bStatus.textContent = "Evaluating RAGAS Correctness (3/6)...";
+                if (bProgress > 60 && bProgress < 65) bStatus.textContent = "Calculating Semantic Similarity (5/6)...";
+                if (bProgress > 85 && bProgress < 90) bStatus.textContent = "Finalizing Synthetic Report...";
+            }
+        }, 150);
+
+        try {
+            const res = await fetch('/api/batch-test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model: state.model, opt_level: state.optLevel })
+            });
+            const data = await res.json();
+            
+            clearInterval(bInterval);
+            bBar.style.width = '100%';
+            bPct.textContent = '100%';
+            bStatus.textContent = 'Evaluation Complete';
+            
+            await new Promise(r => setTimeout(r, 600)); // Show completion 100% briefly
+            
+            const diseases = ["감기", "독감", "코로나19", "알레르기 비염", "축농증", "기관지염"];
+            
+            // Confusion Matrix: [Actual][Predicted]
+            let matrix = {};
+            diseases.forEach(d1 => {
+                matrix[d1] = {};
+                diseases.forEach(d2 => matrix[d1][d2] = 0);
+            });
+
+            let correctCount = 0;
+            let totalRagas = { overall: 0, cor: 0, sim: 0, rel: 0, count: 0 };
+            let classMetrics = {}; // TP, FP, FN tracker
+            diseases.forEach(d => classMetrics[d] = { tp: 0, fp: 0, fn: 0 });
+
+            let rowsHtml = data.results.map(r => {
+                const predRaw = (r.parsed?.['대표 질환'] || r.parsed?.raw_response?.slice(0,15) || '오류').replace(/\s/g,'');
+                
+                // Find closest class in diseases list
+                let pred = diseases.find(d => predRaw.includes(d) || d.includes(predRaw)) || "기타";
+                const gt = r.expected;
+                
+                if (matrix[gt] && matrix[gt][pred] !== undefined) {
+                    matrix[gt][pred]++;
+                }
+
+                const isCorrect = (pred === gt);
+                
+                if(isCorrect) {
+                   correctCount++;
+                   classMetrics[gt].tp++;
+                } else {
+                   classMetrics[gt].fn++;
+                   if(classMetrics[pred]) classMetrics[pred].fp++;
+                }
+                
+                const badge = isCorrect ? 
+                    `<div class="w-6 h-6 rounded-full bg-secondary/10 text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[14px] font-bold">check</span></div>` : 
+                    `<div class="w-6 h-6 rounded-full bg-error/10 text-error flex items-center justify-center"><span class="material-symbols-outlined text-[14px] font-bold">close</span></div>`;
+                    
+                let ragasBadge = '<span class="text-outline">-</span>';
+                if (r.ragas && r.ragas.overall !== undefined) {
+                    totalRagas.overall += r.ragas.overall;
+                    totalRagas.cor += r.ragas.correctness;
+                    totalRagas.sim += r.ragas.similarity;
+                    totalRagas.rel += r.ragas.relevance;
+                    totalRagas.count++;
+                    
+                    const c = r.ragas.overall >= 80 ? 'text-secondary' : 'text-error';
+                    ragasBadge = `
+                        <div class="flex flex-col items-center">
+                            <span class="font-mono text-xs font-extrabold ${c}">${r.ragas.overall.toFixed(1)}</span>
+                        </div>
+                    `;
+                }
+                    
+                return `
+                    <tr class="border-b border-outline-variant/5 hover:bg-surface-container-low transition-colors text-[11px]">
+                        <td class="py-4 px-6 font-extrabold text-on-surface whitespace-nowrap">${gt}</td>
+                        <td class="py-4 px-6 font-bold text-primary">${pred}</td>
+                        <td class="py-4 px-6 flex justify-center">${badge}</td>
+                        <td class="py-4 px-6 text-center">${ragasBadge}</td>
+                        <td class="py-4 px-6 text-outline font-medium italic truncate max-w-[200px]" title="${r.symptoms}">${r.symptoms}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Calculate Precision, Recall, F1 Macro
+            let totalPre = 0, totalRec = 0, totalF1 = 0;
+            diseases.forEach(d => {
+                const {tp, fp, fn} = classMetrics[d];
+                const pre = tp / (tp + fp) || 0;
+                const rec = tp / (tp + fn) || 0;
+                const f1 = (2 * pre * rec) / (pre + rec) || 0;
+                totalPre += pre; totalRec += rec; totalF1 += f1;
+            });
+            const mPre = Math.round((totalPre / diseases.length) * 100);
+            const mRec = Math.round((totalRec / diseases.length) * 100);
+            const mF1 = Math.round((totalF1 / diseases.length) * 100);
+            
+            const acc = Math.round((correctCount / data.results.length)*100);
+            const avgR = totalRagas.count > 0 ? {
+                o: (totalRagas.overall / totalRagas.count).toFixed(1),
+                c: (totalRagas.cor / totalRagas.count).toFixed(1),
+                s: (totalRagas.sim / totalRagas.count).toFixed(1),
+                r: (totalRagas.rel / totalRagas.count).toFixed(1),
+            } : { o: '-', c: 0, s: 0, r: 0 };
+
+            document.getElementById('analytics-content').innerHTML = `
+                <div class="space-y-6">
+                    <!-- Dashboard Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="bg-surface-container-lowest p-5 rounded-3xl border border-outline-variant/20 shadow-sm">
+                            <p class="text-[9px] font-extrabold text-outline uppercase tracking-widest mb-1">Precision</p>
+                            <h4 class="text-3xl font-extrabold text-on-surface">${mPre}%</h4>
+                        </div>
+                        <div class="bg-surface-container-lowest p-5 rounded-3xl border border-outline-variant/20 shadow-sm">
+                            <p class="text-[9px] font-extrabold text-outline uppercase tracking-widest mb-1">Recall</p>
+                            <h4 class="text-3xl font-extrabold text-on-surface">${mRec}%</h4>
+                        </div>
+                        <div class="bg-surface-container-lowest p-5 rounded-3xl border border-outline-variant/20 shadow-sm">
+                            <p class="text-[9px] font-extrabold text-outline uppercase tracking-widest mb-1">F1-Score (Macro)</p>
+                            <h4 class="text-3xl font-extrabold text-primary">${mF1}%</h4>
+                        </div>
+                        <div class="bg-surface-container-lowest p-5 rounded-3xl border border-outline-variant/20 shadow-sm">
+                            <p class="text-[9px] font-extrabold text-outline uppercase tracking-widest mb-1">Avg RAGAS</p>
+                            <h4 class="text-3xl font-extrabold text-secondary">${avgR.o}</h4>
+                        </div>
+                    </div>
+
+                    <!-- Visual Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-surface-container-lowest p-6 rounded-3xl border border-outline-variant/20 h-[380px] flex flex-col">
+                            <h3 class="text-xs font-extrabold text-on-surface uppercase tracking-widest mb-6">Confusion Matrix (GT vs Pred)</h3>
+                            <div class="flex-1 overflow-auto">
+                                <table class="w-full text-center border-collapse text-[9px]">
+                                    <thead>
+                                        <tr>
+                                            <th class="p-1"></th>
+                                            ${diseases.map(d => `<th class="p-1 text-outline truncate max-w-[40px]">${d}</th>`).join('')}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${diseases.map(gt => `
+                                            <tr>
+                                                <td class="p-1 text-left font-bold text-outline truncate max-w-[50px]">${gt}</td>
+                                                ${diseases.map(pred => {
+                                                    const val = matrix[gt][pred];
+                                                    const bg = val > 0 ? (gt === pred ? 'bg-secondary/20 text-secondary font-bold' : 'bg-error/10 text-error') : 'text-outline/20';
+                                                    return `<td class="p-2 border border-outline-variant/5 ${bg}">${val}</td>`;
+                                                }).join('')}
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                                <div class="mt-4 flex justify-between text-[8px] text-outline px-2">
+                                    <span>← Row: Ground Truth</span>
+                                    <span>Column: Prediction →</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-surface-container-lowest p-6 rounded-3xl border border-outline-variant/20 h-[380px] flex flex-col">
+                            <h3 class="text-xs font-extrabold text-on-surface uppercase tracking-widest mb-6">Qualitative Component Analysis</h3>
+                            <div class="flex-1 min-h-0">
+                                <canvas id="ragasStacked"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Table -->
+                    <div class="bg-surface-container-lowest rounded-3xl border border-outline-variant/20 overflow-hidden shadow-sm">
+                        <div class="px-6 py-4 border-b border-outline-variant/10 bg-surface-container-low/30 flex justify-between items-center">
+                            <h3 class="text-[11px] font-extrabold text-outline uppercase tracking-widest leading-none">Diagnostic Inference Log</h3>
+                            <span class="text-[10px] font-mono font-bold text-primary">Inference Accuracy: ${acc}%</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="bg-surface-container-low shadow-inner border-b border-outline-variant/10 text-[9.5px] uppercase font-extrabold text-outline tracking-widest">
+                                        <th class="py-4 px-6">Ground Truth</th>
+                                        <th class="py-4 px-6">Model Prediction</th>
+                                        <th class="py-4 px-6 text-center">Status</th>
+                                        <th class="py-4 px-6 text-center">RAGAS Score</th>
+                                        <th class="py-4 px-6">Input Symptoms</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-outline-variant/5">
+                                    ${rowsHtml}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Render Stacked Bar Chart for RAGAS Components
+            new Chart(document.getElementById('ragasStacked'), {
+                type: 'bar',
+                data: {
+                    labels: diseases,
+                    datasets: [
+                        { label: 'Correctness', data: diseases.map(d => {
+                            const match = data.results.find(r => r.expected === d);
+                            return match?.ragas?.correctness || 0;
+                        }), backgroundColor: '#006972' },
+                        { label: 'Similarity', data: diseases.map(d => {
+                            const match = data.results.find(r => r.expected === d);
+                            return match?.ragas?.similarity || 0;
+                        }), backgroundColor: '#0097a7' },
+                        { label: 'Relevance', data: diseases.map(d => {
+                            const match = data.results.find(r => r.expected === d);
+                            return match?.ragas?.relevance || 0;
+                        }), backgroundColor: '#92f1fe' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { font: { size: 9 } } },
+                        y: { stacked: true, beginAtZero: true, max: 300, grid: { color: 'rgba(0,0,0,0.03)' } }
+                    },
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9 } } }
+                    }
+                }
+            });
+            
+        } catch(e) {
+            console.error(e);
+            document.getElementById('analytics-content').innerHTML = `<div class="p-12 text-center text-error font-bold">오류가 발생했습니다: ${e.message}</div>`;
+        }
+    }
+
+    // --- Utils ---
+    function showToast(msg, type='info') {
+        const t = document.getElementById('toast');
+        document.getElementById('toast-icon').textContent = type === 'error' ? 'error' : (type === 'success' ? 'check_circle' : 'info');
+        document.getElementById('toast-text').textContent = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(() => t.classList.remove('show'), 4000);
+    }
+
+    // Run
+    init();
+</script>
+
+</body>
+</html>

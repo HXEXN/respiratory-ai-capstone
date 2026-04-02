@@ -1,0 +1,55 @@
+# ============================================
+# GPU QLoRA 파인튜닝 설정 (PyTorch + PEFT)
+# ============================================
+
+# ---- 모델 설정 ----
+models:
+  gemma3:
+    id: "google/gemma-3-4b-it"
+    name: "Gemma 3 4B IT"
+
+# ---- 데이터 경로 ----
+data_dir: "./data"
+
+# ---- QLoRA 설정 ----
+quantization:
+  load_in_4bit: true
+  bnb_4bit_quant_type: "nf4"
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: "bfloat16"
+
+# ---- LoRA 하이퍼파라미터 ----
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.05
+  bias: "none"
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+
+# ---- 학습 설정 ----
+training:
+  num_train_epochs: 3
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+  learning_rate: 2.0e-4
+  warmup_ratio: 0.03
+  weight_decay: 0.01
+  max_seq_length: 2048
+  logging_steps: 10
+  save_steps: 100
+  eval_steps: 50
+  fp16: false
+  bf16: true
+  gradient_checkpointing: true
+  optim: "paged_adamw_8bit"
+
+# ---- 출력 ----
+output:
+  gemma3_adapter: "adapters/gemma3"
+
+# ---- 시드 ----
+seed: 42

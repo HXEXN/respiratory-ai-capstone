@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+
+<html class="light" lang="ko"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700;800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: '#134e4a', // teal-900
+                container: '#f0fdfa', // teal-50
+              },
+              on: {
+                primary: '#f0fdfa',
+                surface: '#0f172a', // slate-900
+              }
+            },
+            fontFamily: {
+              "headline": ["Manrope", "Public Sans", "sans-serif"],
+              "body": ["Public Sans", "sans-serif"],
+              "label": ["Public Sans", "sans-serif"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .editorial-shadow {
+            box-shadow: 0 10px 30px -10px rgba(19, 78, 74, 0.1);
+        }
+        body { font-family: 'Public Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-body">
+<!-- SideNavBar (Desktop Only) -->
+<aside class="fixed left-0 top-0 h-full flex flex-col p-4 z-40 bg-slate-50 dark:bg-slate-950 h-screen w-64 border-r border-teal-900/10 dark:border-teal-100/10 font-manrope text-sm font-semibold tracking-tight shadow-sm dark:shadow-none hidden md:flex">
+<div class="text-lg font-bold text-teal-900 dark:text-teal-100 mb-8 flex items-center gap-2">
+<span class="material-symbols-outlined">pulmonology</span>
+            PulmoAI
+        </div>
+<div class="flex flex-col gap-2 flex-grow">
+<div class="text-slate-400 text-[10px] uppercase tracking-widest mb-2 px-3">Main Menu</div>
+<a class="text-slate-600 dark:text-slate-400 hover:text-teal-900 dark:hover:text-teal-100 flex items-center gap-3 px-3 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-900/50 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="clinical_notes">clinical_notes</span>
+                Diagnostics
+            </a>
+<a class="text-slate-600 dark:text-slate-400 hover:text-teal-900 dark:hover:text-teal-100 flex items-center gap-3 px-3 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-900/50 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="settings_input_component">settings_input_component</span>
+                Model Config
+            </a>
+<a class="text-slate-600 dark:text-slate-400 hover:text-teal-900 dark:hover:text-teal-100 flex items-center gap-3 px-3 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-900/50 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="history">history</span>
+                History
+            </a>
+<a class="bg-teal-900/5 dark:bg-teal-100/5 text-teal-700 dark:text-teal-300 rounded-lg scale-105 flex items-center gap-3 px-3 py-2.5 transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+                Library
+            </a>
+</div>
+<div class="mt-auto pt-6 border-t border-slate-200">
+<div class="flex items-center gap-3 mb-6 p-2 rounded-xl bg-teal-50">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="portrait of a professional medical doctor smiling wearing white coat in modern clinic high detail soft lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCIF2pI9wdfAByNkgzWnQLpB3334zxTb-hZO2jYRYe78BzOkz0a0_UfVBD8RN9DhZMe2KATLVFcmCGQ7Xi1qd5nvoVPrZyvGBeWoyyjyWPYXbVztj4zPvm54YxMe-uh7tFqdrxy635VBvEvFBMjflWjwSqGNsXPSOpM_vnI3bfP5ColATtA9wNdztuG6-SIDxn6GwZQ62rZqwm7ObJ1o0v1ferHv8-eDapT1ra4VgEAYLo8mF6dZj-S377vNEwzHflPPoaKlkY6QBZI"/>
+<div>
+<div class="text-teal-900 text-xs font-bold">Dr. Sarah Chen</div>
+<div class="text-slate-500 text-[10px]">Local Model Connected</div>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 text-slate-500 hover:text-teal-900 text-xs" href="#">
+<span class="material-symbols-outlined text-sm" data-icon="memory">memory</span> System Status
+                </a>
+<a class="flex items-center gap-3 px-3 py-2 text-slate-500 hover:text-teal-900 text-xs" href="#">
+<span class="material-symbols-outlined text-sm" data-icon="help_outline">help_outline</span> Help
+                </a>
+</div>
+</div>
+</aside>
+<!-- TopNavBar -->
+<nav class="flex justify-between items-center w-full px-6 py-3 h-16 fixed top-0 z-50 bg-slate-50/70 dark:bg-slate-900/70 backdrop-blur-xl border-b border-teal-900/5 dark:border-teal-100/5 md:pl-72">
+<div class="text-xl font-extrabold tracking-tighter text-teal-900 dark:text-teal-100 md:hidden">PulmoAI</div>
+<div class="hidden md:flex items-center gap-8 font-manrope text-sm font-medium">
+<span class="text-teal-600 dark:text-teal-400 font-bold">Knowledge Center</span>
+<span class="text-slate-500 dark:text-slate-400">Research</span>
+<span class="text-slate-500 dark:text-slate-400">Clinical Data</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-teal-900 p-2 hover:bg-teal-50 rounded-full transition-colors" data-icon="settings">settings</button>
+<button class="bg-teal-900 text-white px-5 py-2 rounded-full text-sm font-bold transition-transform scale-95 active:scale-90 duration-150">Profile</button>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="md:ml-64 pt-20 pb-24 px-6 md:px-12 max-w-7xl mx-auto">
+<!-- Hero Section: Editorial Style -->
+<header class="py-12 md:py-20 flex flex-col items-center text-center max-w-3xl mx-auto">
+<span class="text-teal-600 font-bold tracking-[0.2em] text-[10px] uppercase mb-4">Pulmonary Intelligence Portal</span>
+<h1 class="text-4xl md:text-7xl font-extrabold font-headline text-slate-900 tracking-tight leading-tight mb-8">
+                Understand <br/><span class="text-teal-900 italic font-serif">your</span> breath.
+            </h1>
+<div class="w-full relative group">
+<div class="absolute inset-y-0 left-5 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-slate-400">search</span>
+</div>
+<input class="w-full pl-14 pr-6 py-5 rounded-2xl border-0 bg-white editorial-shadow text-slate-700 focus:ring-2 focus:ring-teal-500 transition-all text-lg font-light" placeholder="Search pulmonary conditions, research papers, or clinical guides..." type="text"/>
+</div>
+</header>
+<!-- Featured Bento Grid -->
+<section class="grid grid-cols-1 md:grid-cols-12 gap-6 mb-16">
+<!-- Asthma Management Card (Large) -->
+<div class="md:col-span-8 group relative overflow-hidden bg-white rounded-3xl p-8 editorial-shadow border border-slate-100 flex flex-col justify-between min-h-[400px]">
+<div class="relative z-10">
+<div class="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center text-teal-700 mb-6 group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">air</span>
+</div>
+<h3 class="text-3xl font-bold text-slate-900 mb-4">Asthma Management</h3>
+<p class="text-slate-600 max-w-md text-lg leading-relaxed">
+                        Comprehensive protocols for reactive airway diseases. From acute exacerbation workflows to long-term control strategies.
+                    </p>
+</div>
+<div class="flex items-center gap-4 mt-8">
+<span class="text-sm font-bold text-teal-900">Explore Module</span>
+<span class="material-symbols-outlined text-teal-900 text-sm">arrow_forward</span>
+</div>
+<img class="absolute right-0 bottom-0 w-1/2 opacity-20 group-hover:opacity-40 transition-opacity pointer-events-none" data-alt="minimalist medical illustration of human lungs with abstract teal energy flows on clean white background scientific style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD2Aw7gzrDQ4Cbe2S1buNQA_FzZjme_9L2cAMub_yTEzZGE25OfVDGPWMTKGINbXKqabss_7V4VfLa8uReRZ_-YdO0r6xkVw0mlzSIGn8_l_fxbXaS5zvsvztWQPGIatTNVSV97TrP_Wzh_KQ6W5wRcK7tTvabMf6Yhqj_NpUmQXpz0y0jHg4to1g2hvBzPSOKNBQjcEZ9zh4D3CnPRQW2jG6gzWifheggthtC1ka60N-SeX2os45R8Oe0ngDEMpmiPHZDAUtAAFkXJ"/>
+</div>
+<!-- COPD Progression (Vertical) -->
+<div class="md:col-span-4 bg-slate-900 text-white rounded-3xl p-8 editorial-shadow flex flex-col justify-between overflow-hidden relative group">
+<div class="relative z-10">
+<div class="text-teal-400 font-bold tracking-widest text-[10px] uppercase mb-4">Clinical Deep Dive</div>
+<h3 class="text-2xl font-bold mb-6 leading-snug">COPD Progression &amp; Staging</h3>
+<ul class="space-y-4">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-teal-400 text-xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-sm text-slate-300">GOLD Criteria v4.2</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-teal-400 text-xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-sm text-slate-300">Lung Volume Reduction</span>
+</li>
+</ul>
+</div>
+<img class="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:scale-110 transition-transform duration-700" data-alt="microscopic view of alveoli abstract medical rendering dark teal and navy colors cinematic lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGvG1Xd6QQ2iH3yYoClaPQ5T9HbMh9-5cbnJrpSUtezdZrNoHm9T8URO3uei3G3PAufNvK03yWhPyvNrqTQrMcizUMkwujHRCeXCuJNu9Ub34NKNVkCsWRmMyY4ZAMQ5-kmSI_CbzUAJi3qonvBdMPE45IPBkDu7-F6eCa-0vwq9YlslFnyFAhdK6xZXNeeS-MYl0_-hMhPwUFQN-atwsN7tH-hPXowIx8lloeYEygUrfIiPpI727a3G6NPykuvtOtuRdf1NJCEiqU"/>
+<button class="relative z-10 w-full py-4 mt-8 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl text-sm font-bold transition-colors">
+                    Access Library
+                </button>
+</div>
+<!-- Lab Results (Emphasis Card) -->
+<div class="md:col-span-12 bg-teal-900 text-teal-50 rounded-3xl p-10 flex flex-col md:flex-row items-center gap-10 editorial-shadow overflow-hidden relative">
+<div class="flex-1 space-y-6 relative z-10">
+<div class="inline-flex px-4 py-1.5 rounded-full bg-teal-400/20 border border-teal-400/30 text-teal-300 text-xs font-bold uppercase tracking-widest">Interactive Tutorial</div>
+<h2 class="text-4xl md:text-5xl font-bold tracking-tight">Analyzing Lab Results</h2>
+<p class="text-teal-100/70 text-lg max-w-xl">
+                        Master the interpretation of spirometry, DLCO, and blood gas analysis. Guided walkthroughs for complex clinical cases.
+                    </p>
+<button class="bg-teal-500 hover:bg-teal-400 text-teal-950 px-8 py-4 rounded-xl font-bold transition-all flex items-center gap-3 w-fit">
+                        Start Practice Session
+                        <span class="material-symbols-outlined">play_circle</span>
+</button>
+</div>
+<div class="flex-1 w-full relative h-64 md:h-auto">
+<img class="rounded-2xl shadow-2xl object-cover w-full h-full border border-teal-700" data-alt="high tech medical laboratory dashboard showing complex lung function graphs and 3d models glowing teal interface" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBs6lSxLbgCKmgVkiQQGruduiLAJx0TbyINthEGf3S5tgDW-ykxPHkq6wy5xmZs_XR_sVXTwr9k3x0CpMBhv1jHYysW0BuZvoSoxli6oR99vyj7kfaAQvLipOynS3WDlqnaWSfbnaWxr0bEVsXba9aiOYNvs4BMTaMDxZq2aG6eJtrnuRghz-0sXE9mz-o_VwAcFrz-IfwyKKZaHiE3rEsBP4Ok5NuSCjKg8VPXRtBNhEKor_9zsElIM1TDhP-t3cAg3jzZR9m4wZ6t"/>
+</div>
+</div>
+</section>
+<!-- Knowledge Library Secondary Row -->
+<h2 class="text-2xl font-bold text-slate-900 mb-8 px-2 flex items-center gap-3">
+            Recently Updated
+            <div class="h-px bg-slate-200 flex-grow"></div>
+</h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
+<article class="group cursor-pointer">
+<div class="aspect-[4/3] rounded-2xl overflow-hidden mb-6 bg-slate-200">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="modern abstract healthcare illustration of cells and oxygen molecules vibrant teal and white clean editorial style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuApUjpz3psiT9CcXLvuZn-Qjn8sx15LVFJLDrjFiEtZy5u9CgF0oXrc7WwBtyvYThVfgrwS_MphhhFKBk_D7NPBbJ4kgyXyhVtQ1M3rQ_Zb9EAtHIfoy5YwU0l_wNl6ps5Cy_WTG2Qv0ETMrwQHy4DRqC0Su0IutyCWLhoT6J6BrULahw5zd7hpX7Ox5YvdTn2lpXZHawI3T8YW9VJ4JSlikMcp-4iNhFJ7r4kaMw3ZkXqiNfy26qfrCKq4wHhZss06nau03zi69Fop"/>
+</div>
+<span class="text-teal-600 text-[10px] font-bold uppercase tracking-widest mb-2 block">Ventilation</span>
+<h4 class="text-xl font-bold text-slate-900 group-hover:text-teal-800 transition-colors">Advanced NIV Strategies</h4>
+<p class="text-slate-500 mt-2 text-sm">New guidelines for non-invasive ventilation in acute respiratory failure.</p>
+</article>
+<article class="group cursor-pointer">
+<div class="aspect-[4/3] rounded-2xl overflow-hidden mb-6 bg-slate-200">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="medical scientist analyzing data on digital tablet in clean modern white research lab bright daylight editorial photography" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJDEsIHQOiwzniNmBOMRJV58tEejCCDfhSiW1eM0r7cM7taA4ei-w_w6ZQ72awQmh8vdE4KHvPVJMG_QU5vCzus92KMYFfAaNnfDMDtSTrLmCLfSsh_dfA-vNHzmD78XRtZae1LmRSIK9fm85b0r4Ztbb2KD6mvthD3a7rvxB96k6s8Fe2K1fjNpFl_KvpeDRvPPv2DPzCiU5CjAJj1dLykr8jYaL80N-NSPqsLpl7eo_kEZRRsghuYOEJj112uTUL8RQsE4rtxc5s"/>
+</div>
+<span class="text-teal-600 text-[10px] font-bold uppercase tracking-widest mb-2 block">Pharmacology</span>
+<h4 class="text-xl font-bold text-slate-900 group-hover:text-teal-800 transition-colors">Biologicals in Type 2 Asthma</h4>
+<p class="text-slate-500 mt-2 text-sm">Evaluating the efficacy of monoclonal antibodies in severe asthma management.</p>
+</article>
+<article class="group cursor-pointer">
+<div class="aspect-[4/3] rounded-2xl overflow-hidden mb-6 bg-slate-200">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="aesthetic minimalist photo of a stethoscope on a clean teal surface soft shadows professional medical concept" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC9iIcsnsOQKL8leg_P8l4WOuc6_-Nk9zViwyjPrbQhpr8c7TWAyMIJAfPWwpesU2ehowomb9de0fwrRolSNt3Ys9JOwbCVOn_Q-u4muZYhnvBJXvMmhasIH_JMcaD12ZWeMujDkngcDrmwiRuCzg334DvHwoGImMnPargB6KXZayYA7CtKLjVV3gv6cZa18UFttOBXPX_3HPUFEgPqn9DPq4rzvUCmsgWlZAmCASbsS8beDFmyGMQdU7rQZ9myxljcR9zGE_vhDSCu"/>
+</div>
+<span class="text-teal-600 text-[10px] font-bold uppercase tracking-widest mb-2 block">Diagnostics</span>
+<h4 class="text-xl font-bold text-slate-900 group-hover:text-teal-800 transition-colors">Auscultation Deep Learning</h4>
+<p class="text-slate-500 mt-2 text-sm">How AI is transforming the interpretation of pathological lung sounds.</p>
+</article>
+</div>
+<!-- Micro-Information Footer Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="bg-white p-6 rounded-2xl border border-slate-100 flex items-center gap-6 editorial-shadow">
+<div class="w-14 h-14 bg-amber-50 rounded-full flex items-center justify-center text-amber-600 flex-shrink-0">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">lightbulb</span>
+</div>
+<div>
+<div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Tip of the day</div>
+<p class="text-slate-700 text-sm font-medium">Encourage diaphragmatic breathing during pulmonary rehab sessions for better oxygenation.</p>
+</div>
+</div>
+<div class="bg-white p-6 rounded-2xl border border-slate-100 flex items-center gap-6 editorial-shadow">
+<div class="w-14 h-14 bg-teal-50 rounded-full flex items-center justify-center text-teal-600 flex-shrink-0">
+<span class="material-symbols-outlined text-2xl">sync</span>
+</div>
+<div class="flex-grow">
+<div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">System Status</div>
+<p class="text-slate-700 text-sm font-medium">Lab logs successfully synced with Clinical Node 04.</p>
+</div>
+<span class="material-symbols-outlined text-slate-300">chevron_right</span>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-6 py-4 flex justify-between items-center z-50">
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">clinical_notes</span>
+<span class="text-[10px]">Diagnostics</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">settings_input_component</span>
+<span class="text-[10px]">Config</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-teal-900 font-bold">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span class="text-[10px]">Library</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">history</span>
+<span class="text-[10px]">History</span>
+</button>
+</nav>
+</body></html>

@@ -1,0 +1,8 @@
+# Mac 추론용 의존성
+# pip install -r requirements.txt
+
+mlx>=0.21.0
+mlx-lm>=0.21.0
+huggingface_hub>=0.25.0
+transformers>=4.46.0
+numpy>=1.26.0

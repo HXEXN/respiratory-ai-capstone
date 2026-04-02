@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Architecture — Pipeline Diagram</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans KR', 'Helvetica Neue', Arial, sans-serif;
+            background: #fff;
+            color: #1a1a1a;
+            padding: 48px 32px 56px;
+        }
+
+        /* ── 전체 래퍼 ── */
+        .paper {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ── 가로 파이프라인 ── */
+        .pipeline {
+            display: flex;
+            align-items: flex-start;
+            gap: 0;
+        }
+
+        /* ── Phase 박스 ── */
+        .phase {
+            flex: 1;
+            border: 1.5px solid #333;
+            padding: 14px 14px 16px;
+            position: relative;
+            background: #fff;
+            min-width: 0;
+        }
+
+        .phase + .phase {
+            border-left: none;
+        }
+
+        .phase-label {
+            position: absolute;
+            top: -10px;
+            left: 12px;
+            background: #fff;
+            padding: 0 6px;
+            font-size: 9px;
+            font-weight: 700;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .phase-title {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+            text-align: center;
+            line-height: 1.4;
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ── 위상 간 화살표 ── */
+        .phase-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 28px;
+            align-self: stretch;
+        }
+
+        .phase-arrow svg {
+            display: block;
+        }
+
+        /* ── 내부 노드 (세로 스택) ── */
+        .node-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .node {
+            border: 1.2px solid #666;
+            padding: 6px 8px;
+            font-size: 9.5px;
+            line-height: 1.4;
+            background: #fff;
+            text-align: center;
+        }
+
+        .node-label {
+            font-weight: 600;
+            font-size: 9.5px;
+        }
+
+        .node-sub {
+            font-size: 8px;
+            color: #777;
+            margin-top: 2px;
+        }
+
+        .node-fill {
+            background: #333;
+            color: #fff;
+            border-color: #333;
+        }
+
+        .node-gray {
+            background: #e8e8e8;
+            border-color: #aaa;
+        }
+
+        .node-light {
+            background: #f5f5f5;
+            border-color: #bbb;
+        }
+
+        .node-dashed {
+            border-style: dashed;
+            color: #888;
+        }
+
+        /* ── 소형 flow (Phase 내부 가로) ── */
+        .mini-flow {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .mini-arrow {
+            font-size: 11px;
+            color: #777;
+            flex-shrink: 0;
+        }
+
+        .mini-node {
+            border: 1px solid #777;
+            padding: 4px 7px;
+            font-size: 8.5px;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .mini-node-fill {
+            background: #333;
+            color: #fff;
+            border-color: #333;
+        }
+
+        .mini-node-dashed {
+            border-style: dashed;
+            color: #999;
+        }
+
+        /* ── 배지 그룹 ── */
+        .badge-group {
+            display: flex;
+            gap: 3px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .badge {
+            padding: 2px 5px;
+            font-size: 7.5px;
+            font-weight: 600;
+            border: 1px solid;
+        }
+
+        .badge-green  { border-color: #4a8; color: #3a7; }
+        .badge-yellow { border-color: #b90; color: #a80; }
+        .badge-red    { border-color: #c44; color: #b33; }
+
+        /* ── 분할 세트 ── */
+        .split-set {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        /* ── 수식 박스 ── */
+        .equation {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 8px;
+            padding: 6px 4px;
+            background: #fafafa;
+            border: 1px solid #ddd;
+            flex-wrap: wrap;
+        }
+
+        .eq-box {
+            border: 1.2px solid #999;
+            padding: 3px 6px;
+            font-size: 8.5px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .eq-frozen   { background: #e3e8f0; border-color: #7090c0; }
+        .eq-train    { background: #fff; border-style: dashed; border-color: #c44; }
+        .eq-result   { background: #e8f5e9; border-color: #5a9; }
+
+        .eq-sub {
+            font-size: 7px;
+            color: #888;
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        .eq-op { font-size: 11px; color: #555; font-weight: 700; }
+
+        /* ── 레벨 카드 ── */
+        .level-set {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .level-card {
+            border: 1px solid #bbb;
+            padding: 6px 8px;
+            text-align: center;
+        }
+
+        .level-card-head {
+            font-size: 8.5px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .level-card-val {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .level-card-desc {
+            font-size: 7.5px;
+            color: #777;
+            margin-top: 2px;
+            line-height: 1.3;
+        }
+
+        /* ── 평가 모델 ── */
+        .eval-set {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .eval-card {
+            border: 1px solid #aaa;
+            padding: 6px 8px;
+            text-align: center;
+        }
+
+        .eval-card-bold {
+            border: 2px solid #333;
+        }
+
+        .eval-card-dashed {
+            border-style: dashed;
+        }
+
+        .eval-name {
+            font-size: 9px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .eval-type {
+            font-size: 7.5px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        .eval-acc {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .eval-sub {
+            font-size: 7px;
+            color: #aaa;
+        }
+
+        /* ── 지표 태그 ── */
+        .tag-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 8px;
+        }
+
+        .tag {
+            border: 1px solid #ccc;
+            padding: 3px 6px;
+            font-size: 8px;
+            font-weight: 600;
+            background: #f9f9f9;
+            text-align: center;
+        }
+
+        /* ── 구분선 ── */
+        .divider {
+            border-top: 1px dashed #ddd;
+            margin: 8px 0;
+        }
+
+        /* ── env 레이블 ── */
+        .env-label {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 7.5px;
+            font-weight: 600;
+            padding: 1px 6px;
+            border: 1px solid #bbb;
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        /* ── Figure caption ── */
+        .fig-caption {
+            margin-top: 24px;
+            font-size: 11px;
+            color: #333;
+            line-height: 1.7;
+            text-align: center;
+        }
+
+        .fig-label { font-weight: 700; }
+    </style>
+</head>
+<body>
+<div class="paper">
+
+    <!-- 가로 파이프라인 -->
+    <div class="pipeline">
+
+        <!-- ══ Phase 1: 데이터 파이프라인 ══ -->
+        <div class="phase">
+            <div class="phase-label">Phase 1</div>
+            <div class="phase-title">데이터 파이프라인</div>
+
+            <div class="node-stack">
+                <div class="node">
+                    <div class="node-label">의학 가이드라인<br>증상 DB</div>
+                    <div class="node-sub">6종 호흡기 질환</div>
+                </div>
+
+                <div style="text-align:center; font-size:11px; color:#888;">↓</div>
+
+                <div class="node">
+                    <div class="node-label">템플릿 기반 데이터 증강</div>
+                    <div class="badge-group">
+                        <span class="badge badge-green">Easy 30%</span>
+                        <span class="badge badge-yellow">Med 30%</span>
+                        <span class="badge badge-red">Hard 40%</span>
+                    </div>
+                </div>
+
+                <div style="text-align:center; font-size:11px; color:#888;">↓</div>
+
+                <div class="node">
+                    <div class="node-label">Chat Format 변환</div>
+                    <div class="node-sub">user / assistant</div>
+                </div>
+
+                <div style="text-align:center; font-size:11px; color:#888;">↓</div>
+
+                <div class="split-set">
+                    <div class="node node-gray" style="font-size:9px; font-weight:600;">Train 420건 (70%)</div>
+                    <div class="node node-light" style="font-size:9px; font-weight:600;">Valid 90건 (15%)</div>
+                    <div class="node node-dashed" style="font-size:9px; font-weight:600;">Test 90건 (15%)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 화살표 -->
+        <div class="phase-arrow">
+            <svg width="20" height="16" viewBox="0 0 20 16">
+                <path d="M0 8 L14 8 M10 4 L18 8 L10 12" stroke="#555" stroke-width="1.5" fill="none"/>
+            </svg>
+        </div>
+
+        <!-- ══ Phase 2: QLoRA 파인튜닝 ══ -->
+        <div class="phase" style="flex: 1.3;">
+            <div class="phase-label">Phase 2</div>
+            <div class="env-label">GPU Server</div>
+            <div class="phase-title">QLoRA 파인튜닝 &amp; 비교 모델 준비</div>
+
+            <!-- Gemma 3 -->
+            <div class="node" style="border: 1.5px solid #333; margin-bottom: 6px;">
+                <div class="node-label" style="margin-bottom:5px;">Gemma 3 4B&nbsp;<span style="font-weight:400; font-size:8.5px;">(Fine-tuning 대상)</span></div>
+                <div class="mini-flow">
+                    <div class="mini-node">4-bit NF4<br>양자화</div>
+                    <span class="mini-arrow">→</span>
+                    <div class="mini-node mini-node-fill">QLoRA<br>학습</div>
+                    <span class="mini-arrow">→</span>
+                    <div class="mini-node" style="border: 1.5px solid #333; font-weight:700;">LoRA<br>어댑터</div>
+                </div>
+            </div>
+
+            <!-- 수식 -->
+            <div class="equation">
+                <div>
+                    <div class="eq-box eq-frozen">W (4-bit)</div>
+                    <div class="eq-sub">Frozen</div>
+                </div>
+                <span class="eq-op">+</span>
+                <div>
+                    <div class="eq-box eq-train">B × A</div>
+                    <div class="eq-sub">Trainable (R=8)</div>
+                </div>
+                <span class="eq-op">=</span>
+                <div>
+                    <div class="eq-box eq-result">y = Wx + BAx</div>
+                    <div class="eq-sub">~0.1% params</div>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- MedGemma -->
+            <div class="node node-dashed" style="background:#fafafa;">
+                <div class="node-label" style="margin-bottom:4px;">MedGemma 4B&nbsp;<span style="font-weight:400; color:#999;">(비교 기준)</span></div>
+                <div class="mini-node mini-node-dashed" style="display:inline-block; font-size:8.5px;">사전학습 그대로 사용<br>(No Fine-tuning)</div>
+                <div class="node-sub" style="margin-top:5px;">의료 도메인 사전학습 모델<br>Zero-shot 평가</div>
+            </div>
+        </div>
+
+        <!-- 화살표 -->
+        <div class="phase-arrow">
+            <svg width="20" height="16" viewBox="0 0 20 16">
+                <path d="M0 8 L14 8 M10 4 L18 8 L10 12" stroke="#555" stroke-width="1.5" fill="none"/>
+            </svg>
+        </div>
+
+        <!-- ══ Phase 3: 모델 비교 평가 ══ -->
+        <div class="phase">
+            <div class="phase-label">Phase 3</div>
+            <div class="env-label">GPU Server</div>
+            <div class="phase-title">모델 비교 평가</div>
+
+            <div class="eval-set">
+                <div class="eval-card">
+                    <div class="eval-name">Gemma 3 (Vanilla)</div>
+                    <div class="eval-type">범용 / No Fine-tuning</div>
+                    <div class="eval-acc">~35%</div>
+                    <div class="eval-sub">Expected Accuracy</div>
+                </div>
+                <div class="eval-card eval-card-bold">
+                    <div class="eval-name">Gemma 3 (Medical QLoRA) ★</div>
+                    <div class="eval-type">범용 / QLoRA Fine-tuned (본 연구)</div>
+                    <div class="eval-acc">~92%</div>
+                    <div class="eval-sub">Expected Accuracy</div>
+                </div>
+                <div class="eval-card eval-card-dashed">
+                    <div class="eval-name">MedGemma (Baseline)</div>
+                    <div class="eval-type">의료 특화 / No Fine-tuning</div>
+                    <div class="eval-acc">~62%</div>
+                    <div class="eval-sub">Expected Accuracy</div>
+                </div>
+            </div>
+
+            <div class="tag-group">
+                <div class="tag">Accuracy</div>
+                <div class="tag">F1-Score (macro)</div>
+                <div class="tag">Precision / Recall</div>
+                <div class="tag">JSON Compliance</div>
+                <div class="tag">Latency</div>
+                <div class="tag">Confusion Matrix</div>
+            </div>
+        </div>
+
+        <!-- 화살표 -->
+        <div class="phase-arrow">
+            <svg width="20" height="16" viewBox="0 0 20 16">
+                <path d="M0 8 L14 8 M10 4 L18 8 L10 12" stroke="#555" stroke-width="1.5" fill="none"/>
+            </svg>
+        </div>
+
+        <!-- ══ Phase 4: 토큰 최적화 평가 ══ -->
+        <div class="phase" style="border: 1.5px solid #333;">
+            <div class="phase-label">Phase 4</div>
+            <div class="env-label">GPU Server</div>
+            <div class="phase-title">토큰 최적화 평가<br><span style="font-weight:400; font-size:10px;">Gemma 3 + QLoRA 전용</span></div>
+
+            <div class="level-set">
+                <div class="level-card">
+                    <div class="level-card-head">Level 0 — Original</div>
+                    <div class="level-card-val" style="color:#888; font-size:11px;">Baseline</div>
+                    <div class="level-card-desc">"다음 환자의 증상을 바탕으로 가장 가능성 있는 대표 질환 1개..."</div>
+                </div>
+                <div class="level-card">
+                    <div class="level-card-head">Level 1 — Moderate</div>
+                    <div class="level-card-val">−37%</div>
+                    <div class="level-card-desc">Instruction 축약 + 불용어 제거 + 증상 정규화</div>
+                </div>
+                <div class="level-card">
+                    <div class="level-card-head">Level 2 — Aggressive</div>
+                    <div class="level-card-val">−40%</div>
+                    <div class="level-card-desc">최소 지시문 + 어미 압축 + 키워드 추출</div>
+                </div>
+            </div>
+
+            <div class="tag-group">
+                <div class="tag">토큰 절감률</div>
+                <div class="tag">Accuracy 변화</div>
+                <div class="tag">F1-Score 변화</div>
+                <div class="tag">Latency</div>
+                <div class="tag">Token Count</div>
+            </div>
+        </div>
+
+    </div><!-- /pipeline -->
+
+    <!-- Figure Caption -->
+    <div class="fig-caption">
+        <span class="fig-label">Fig. 1.</span>
+        호흡기 질환 AI 분류 시스템의 전체 파이프라인. Phase 1에서 의학 가이드라인 기반 증상 데이터를 생성하고,
+        Phase 2에서 Gemma 3에 QLoRA 파인튜닝을 적용하며 MedGemma 4B는 파인튜닝 없이 비교 기준으로 사용한다.
+        Phase 3에서 3개 모델(Gemma 3 Vanilla, Gemma 3 Medical QLoRA, MedGemma Baseline)을 정량 비교하며,
+        Phase 4에서 Gemma 3 Medical QLoRA 모델에 한해 3단계 토큰 최적화를 적용하여 프롬프트 압축에 따른 성능 변화를 평가한다.
+    </div>
+
+</div>
+</body>
+</html>

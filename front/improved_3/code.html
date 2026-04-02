@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+
+<html class="light" lang="ko"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PulmoAI - Symptom History &amp; Analytics</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700;800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        teal: {
+                            50: '#f0f9f9',
+                            100: '#ccf2f2',
+                            200: '#99e6e6',
+                            300: '#66d9d9',
+                            400: '#33cccc',
+                            500: '#00bfbf',
+                            600: '#009999',
+                            700: '#007373',
+                            800: '#004d4d',
+                            900: '#002626',
+                            950: '#001313',
+                        },
+                    },
+                    fontFamily: {
+                        "headline": ["Public Sans", "sans-serif"],
+                        "body": ["Public Sans", "sans-serif"],
+                        "label": ["Public Sans", "sans-serif"],
+                        "manrope": ["Manrope", "sans-serif"],
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Public Sans', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .chart-bar-glow {
+            filter: drop-shadow(0 0 8px rgba(20, 184, 166, 0.3));
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased">
+<!-- TopNavBar -->
+<nav class="fixed top-0 left-0 right-0 z-50 bg-slate-50/70 dark:bg-slate-900/70 backdrop-blur-xl border-b border-teal-900/5 dark:border-teal-100/5 flex justify-between items-center w-full px-6 py-3 h-16">
+<div class="text-xl font-extrabold tracking-tighter text-teal-900 dark:text-teal-100">PulmoAI</div>
+<div class="hidden md:flex items-center gap-8">
+<a class="text-teal-600 dark:text-teal-400 font-bold font-manrope text-sm transition-colors" href="#">History</a>
+<a class="text-slate-500 dark:text-slate-400 hover:bg-teal-50 dark:hover:bg-teal-900/30 font-manrope text-sm font-medium px-3 py-2 rounded-lg transition-colors" href="#">Diagnostics</a>
+<a class="text-slate-500 dark:text-slate-400 hover:bg-teal-50 dark:hover:bg-teal-900/30 font-manrope text-sm font-medium px-3 py-2 rounded-lg transition-colors" href="#">Library</a>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 text-slate-500 hover:bg-teal-50 dark:hover:bg-teal-900/30 rounded-full transition-colors">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="flex items-center gap-2 px-3 py-1.5 bg-teal-900/5 dark:bg-teal-100/5 rounded-full border border-teal-900/10 dark:border-teal-100/10 cursor-pointer hover:scale-[1.02] active:scale-95 transition-transform duration-150">
+<div class="w-6 h-6 rounded-full bg-teal-600 flex items-center justify-center text-[10px] text-white font-bold">DR</div>
+<span class="font-manrope text-sm font-medium text-teal-900 dark:text-teal-100">Profile</span>
+</div>
+</div>
+</nav>
+<!-- SideNavBar (Desktop Only) -->
+<aside class="hidden lg:flex fixed left-0 top-0 h-full w-64 flex-col p-4 z-40 bg-slate-50 dark:bg-slate-950 border-r border-teal-900/10 dark:border-teal-100/10">
+<div class="mt-16 mb-8">
+<div class="text-lg font-bold text-teal-900 dark:text-teal-100">PulmoAI</div>
+<div class="mt-4 p-3 bg-teal-900/5 dark:bg-teal-100/5 rounded-xl">
+<div class="text-xs font-semibold text-teal-700 dark:text-teal-300 uppercase tracking-wider">Current User</div>
+<div class="text-sm font-bold text-teal-900 dark:text-teal-100 mt-1">Clinical Architect</div>
+<div class="text-[11px] text-slate-500 mt-0.5">Local Model Connected</div>
+</div>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900/50 rounded-lg transition-all duration-200 font-manrope text-sm font-semibold tracking-tight" href="#">
+<span class="material-symbols-outlined" data-icon="clinical_notes">clinical_notes</span>
+                Diagnostics
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900/50 rounded-lg transition-all duration-200 font-manrope text-sm font-semibold tracking-tight" href="#">
+<span class="material-symbols-outlined" data-icon="settings_input_component">settings_input_component</span>
+                Model Config
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 bg-teal-900/5 dark:bg-teal-100/5 text-teal-700 dark:text-teal-300 rounded-lg scale-105 transition-all duration-200 font-manrope text-sm font-semibold tracking-tight" href="#">
+<span class="material-symbols-outlined" data-icon="history">history</span>
+                History
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900/50 rounded-lg transition-all duration-200 font-manrope text-sm font-semibold tracking-tight" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+                Library
+            </a>
+</nav>
+<div class="mt-auto space-y-1">
+<button class="w-full mb-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold text-sm transition-all hover:scale-[1.02] active:scale-95 shadow-lg shadow-teal-600/20">
+                New Consultation
+            </button>
+<a class="flex items-center gap-3 px-4 py-2 text-slate-500 hover:text-teal-900 dark:hover:text-teal-100 transition-colors font-manrope text-xs font-semibold" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="memory">memory</span>
+                System Status
+            </a>
+<a class="flex items-center gap-3 px-4 py-2 text-slate-500 hover:text-teal-900 dark:hover:text-teal-100 transition-colors font-manrope text-xs font-semibold" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="help_outline">help_outline</span>
+                Help
+            </a>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="pt-20 pb-12 px-4 md:px-8 lg:ml-64 max-w-7xl mx-auto">
+<!-- Header Section -->
+<header class="mb-8">
+<h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-headline">Symptom History</h1>
+<p class="text-slate-500 mt-1 font-body">Detailed tracking and AI-driven respiratory analysis trends.</p>
+</header>
+<!-- Top Row: Bento Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+<!-- Symptom Severity Chart -->
+<div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+<div class="flex justify-between items-center mb-6">
+<h2 class="text-lg font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-teal-600" data-icon="bar_chart">bar_chart</span>
+                        Symptom Severity Trend
+                    </h2>
+<select class="text-xs bg-slate-50 dark:bg-slate-800 border-none rounded-lg focus:ring-teal-500 text-slate-600 dark:text-slate-300">
+<option>Last 14 Days</option>
+<option>Last 30 Days</option>
+</select>
+</div>
+<div class="h-48 flex items-end gap-3 px-2">
+<div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-t-md h-[30%] hover:bg-teal-400 transition-colors cursor-pointer group relative">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Aug 12: Low</div>
+</div>
+<div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-t-md h-[45%] hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-teal-500 rounded-t-md h-[70%] chart-bar-glow hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-t-md h-[55%] hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-t-md h-[40%] hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-t-md h-[25%] hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-t-md h-[35%] hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-teal-500 rounded-t-md h-[60%] chart-bar-glow hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-t-md h-[40%] hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-t-md h-[30%] hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-t-md h-[20%] hover:bg-teal-400 transition-colors cursor-pointer"></div>
+<div class="flex-1 bg-teal-600 rounded-t-md h-[15%] chart-bar-glow hover:bg-teal-400 transition-colors cursor-pointer"></div>
+</div>
+<div class="flex justify-between mt-4 text-[10px] text-slate-400 font-medium px-1">
+<span>AUG 12</span>
+<span>AUG 18</span>
+<span>TODAY</span>
+</div>
+</div>
+<!-- Risk Profile Summary Card -->
+<div class="bg-teal-600 rounded-2xl p-6 text-white shadow-lg shadow-teal-600/20 relative overflow-hidden flex flex-col justify-between">
+<img class="absolute inset-0 w-full h-full object-cover mix-blend-overlay opacity-30" data-alt="abstract flowing glass texture with soft teal and emerald gradients creating a calm medical atmosphere" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCRivREwhs9F_x7yq-E4S-etg6HguIlZgSTnLXtrOWd3DobTCrwE4f9S1x-vOFlixz7_i7orpzpeuFfS0w-n2tJi5rTgKOYKb56EM2QzYTF79iIJ0-ll0Z99R4hW-1UqBNgi44Ii76_IIfLaovCPkXd2glQUnrR3ET--LHO4WJO-2fWM0ObNlzK771HvIKJVpUq8Y8QV98SNskqiFcu3MgWZh5Bdea0ajznfs_b4Z3lO0TdvQ2rzQ_6royLcrZvxtkkmlNXTALrfciy"/>
+<div class="relative">
+<div class="flex items-center justify-between mb-4">
+<span class="text-xs font-bold bg-white/20 px-3 py-1 rounded-full backdrop-blur-md">CURRENT STATUS</span>
+<span class="material-symbols-outlined" data-icon="verified_user">verified_user</span>
+</div>
+<h3 class="text-4xl font-extrabold mb-1">Low Risk</h3>
+<p class="text-teal-50 text-sm opacity-90">Stable breathing patterns detected over the last 72 hours.</p>
+</div>
+<div class="relative bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/10">
+<div class="flex items-center gap-3 mb-2">
+<span class="material-symbols-outlined text-teal-200" data-icon="vital_signs">vital_signs</span>
+<span class="text-sm font-semibold">Pulse Ox: 98%</span>
+</div>
+<div class="w-full bg-white/20 h-1.5 rounded-full overflow-hidden">
+<div class="bg-white h-full w-[98%] rounded-full"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Central History Table -->
+<div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden mb-8">
+<div class="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<h2 class="text-lg font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-teal-600" data-icon="list_alt">list_alt</span>
+                    Recent Analysis History
+                </h2>
+<div class="flex gap-2">
+<button class="flex items-center gap-2 px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="filter_list">filter_list</span> Filter
+                    </button>
+<button class="flex items-center gap-2 px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="download">download</span> Export
+                    </button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="bg-slate-50/50 dark:bg-slate-950/50 text-[11px] uppercase tracking-wider text-slate-400 font-bold">
+<th class="px-6 py-4">Date</th>
+<th class="px-6 py-4">Core Symptoms</th>
+<th class="px-6 py-4">Risk Level</th>
+<th class="px-6 py-4">Confidence</th>
+<th class="px-6 py-4 text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+<tr class="hover:bg-teal-50/30 dark:hover:bg-teal-900/10 transition-colors">
+<td class="px-6 py-4">
+<div class="text-sm font-bold">Aug 24, 2024</div>
+<div class="text-[11px] text-slate-500">09:15 AM</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex flex-wrap gap-1">
+<span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-[10px] font-bold text-slate-600 dark:text-slate-400">Mild Cough</span>
+<span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-[10px] font-bold text-slate-600 dark:text-slate-400">Fatigue</span>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="flex items-center gap-1.5 text-xs font-bold text-green-600 dark:text-green-400">
+<span class="w-2 h-2 rounded-full bg-green-500"></span> Low
+                                </span>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="text-sm font-manrope font-bold">94%</span>
+<div class="flex-1 w-12 h-1 bg-slate-100 dark:bg-slate-800 rounded-full">
+<div class="bg-teal-500 h-full w-[94%] rounded-full"></div>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-teal-600 font-bold text-xs hover:underline">View Report</button>
+</td>
+</tr>
+<tr class="hover:bg-teal-50/30 dark:hover:bg-teal-900/10 transition-colors">
+<td class="px-6 py-4">
+<div class="text-sm font-bold">Aug 22, 2024</div>
+<div class="text-[11px] text-slate-500">02:30 PM</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex flex-wrap gap-1">
+<span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-[10px] font-bold text-slate-600 dark:text-slate-400">Wheezing</span>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
+<span class="w-2 h-2 rounded-full bg-amber-500"></span> Medium
+                                </span>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="text-sm font-manrope font-bold">88%</span>
+<div class="flex-1 w-12 h-1 bg-slate-100 dark:bg-slate-800 rounded-full">
+<div class="bg-amber-500 h-full w-[88%] rounded-full"></div>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-teal-600 font-bold text-xs hover:underline">View Report</button>
+</td>
+</tr>
+<tr class="hover:bg-teal-50/30 dark:hover:bg-teal-900/10 transition-colors">
+<td class="px-6 py-4">
+<div class="text-sm font-bold">Aug 18, 2024</div>
+<div class="text-[11px] text-slate-500">11:00 AM</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex flex-wrap gap-1">
+<span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-[10px] font-bold text-slate-600 dark:text-slate-400">None</span>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="flex items-center gap-1.5 text-xs font-bold text-green-600 dark:text-green-400">
+<span class="w-2 h-2 rounded-full bg-green-500"></span> Low
+                                </span>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="text-sm font-manrope font-bold">99%</span>
+<div class="flex-1 w-12 h-1 bg-slate-100 dark:bg-slate-800 rounded-full">
+<div class="bg-teal-500 h-full w-[99%] rounded-full"></div>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-teal-600 font-bold text-xs hover:underline">View Report</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Bottom Row: Insights Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Predictive Forecast Card -->
+<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+<div class="flex items-center gap-3 mb-4">
+<div class="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center text-teal-600 dark:text-teal-400">
+<span class="material-symbols-outlined" data-icon="auto_awesome">auto_awesome</span>
+</div>
+<div>
+<h3 class="font-bold text-slate-900 dark:text-white">Predictive Forecast</h3>
+<p class="text-xs text-slate-500">AI projection for the next 7 days</p>
+</div>
+</div>
+<div class="space-y-4">
+<p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Based on current humidity levels and your history, we predict a <span class="text-teal-600 font-bold">92% probability</span> of maintaining stable breathing. Pollen counts are rising this weekend; consider preventative inhaler use.
+                    </p>
+<div class="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-between border border-slate-100 dark:border-slate-700">
+<span class="text-xs font-bold text-slate-600 dark:text-slate-400">Forecast Accuracy</span>
+<span class="text-xs font-bold text-teal-600 bg-teal-100 dark:bg-teal-900/50 px-2 py-0.5 rounded">High Confidence</span>
+</div>
+</div>
+</div>
+<!-- Medical Lab Notes Card -->
+<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+<div class="flex items-center gap-3 mb-4">
+<div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
+<span class="material-symbols-outlined" data-icon="stethoscope">stethoscope</span>
+</div>
+<div>
+<h3 class="font-bold text-slate-900 dark:text-white">Lab Notes &amp; Advice</h3>
+<p class="text-xs text-slate-500">Professional medical insights</p>
+</div>
+</div>
+<div class="space-y-4">
+<div class="flex gap-4">
+<img class="w-12 h-12 rounded-full object-cover" data-alt="portrait of a professional female doctor in white coat with a friendly and reassuring expression" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBodcq59FUrhyiW5DGQImLBrFRPmdzZyWOEaSHWaOj5k2TbJgvfsB6vSn5o3UCuNx80Vms8kW0UZdcd9F05atfsHj10VFRJIGkVy6PfOa9NjmL0TtwRNSQgUFfXT7hsFTVCsTAEJX1e19gYUSJZ1WbjiFp4tnbScWnqQN0EcnGcf5sEp6SjpQhxalDBP6q3e41PistOvtwuIuXYGanXruIj2ur2UgL4x-MxyvSCTi3vofGyWLjrohEkiHgW_5VPNfqsVC3KVep_5y_e"/>
+<div>
+<p class="text-xs font-bold text-slate-900 dark:text-white">Dr. Sarah Jenkins</p>
+<p class="text-[11px] text-slate-500">Pulmonology Specialist</p>
+</div>
+</div>
+<p class="text-sm italic text-slate-600 dark:text-slate-400 bg-blue-50/50 dark:bg-blue-900/10 p-3 rounded-lg border-l-2 border-blue-400">
+                        "Your lung capacity recovery is ahead of schedule. Keep maintaining the breathing exercises three times daily as logged."
+                    </p>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-100 dark:border-slate-800 flex justify-around items-center px-4 py-3 z-50">
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined" data-icon="clinical_notes">clinical_notes</span>
+<span class="text-[10px] font-bold">Diag</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined" data-icon="settings_input_component">settings_input_component</span>
+<span class="text-[10px] font-bold">Config</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-teal-600">
+<span class="material-symbols-outlined" data-icon="history" style="font-variation-settings: 'FILL' 1;">history</span>
+<span class="text-[10px] font-bold">History</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span class="text-[10px] font-bold">Library</span>
+</button>
+</nav>
+</body></html>
